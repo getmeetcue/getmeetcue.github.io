@@ -1,6 +1,7 @@
 appId: app.meetcue.desktop
 productName: MeetCue
 directories: { output: dist }
+# Only these. A `files` list of exclusions under mac or win would add the whole folder, .env included.
 files: [out/**, package.json]
 # Native libraries must be real files next to each other.
 asarUnpack: ['**/*.node', '**/node_modules/sherpa-onnx-*/**']
@@ -8,7 +9,6 @@ extraResources: [{ from: resources/models, to: models }]
 # better-sqlite3 ships prebuilt binaries; rebuilding fails in folders with spaces in their path.
 npmRebuild: false
 mac:
-  files: ['!**/node_modules/sherpa-onnx-{win,linux}-*/**']
   category: public.app-category.productivity
   target: [{ target: dmg, arch: [arm64, x64] }]
   artifactName: MeetCue-${version}-mac-${arch}.${ext}
@@ -23,7 +23,6 @@ mac:
     NSMicrophoneUsageDescription: MeetCue transcribes what you say so that its hints fit the conversation.
     NSAudioCaptureUsageDescription: MeetCue listens to the other side of the call to transcribe it and suggest answers.
 win:
-  files: ['!**/node_modules/sherpa-onnx-{darwin,linux}-*/**']
   # The nsis installer builds on Windows, or on a Mac with Rosetta. zip builds anywhere.
   target: [nsis, zip]
 nsis: { oneClick: true, perMachine: false }
