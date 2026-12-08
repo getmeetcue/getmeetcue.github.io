@@ -13,7 +13,7 @@ import {
 import { Button, Icon, IconButton, Segmented } from '../components/ui';
 import { locale, t } from '../i18n';
 
-const ISSUES = 'https://github.com/xSyndrom/meetcue/issues';
+const ISSUES = 'https://github.com/getmeetcue/getmeetcue.github.io/issues';
 
 export interface PrepValues {
   language: Language;

@@ -2,6 +2,8 @@
 
 A live AI assistant for calls. It turns a call into text as people speak and suggests what to answer, using your notes and files. **Beta.**
 
+**[Open MeetCue](https://getmeetcue.github.io/)** · [По-русски](https://getmeetcue.github.io/ru/)
+
 It runs in Chrome or Edge, with no server and nothing to install. You bring your own API keys for [Anthropic](https://platform.claude.com/settings/keys) (suggestions) and [Deepgram](https://console.deepgram.com/signup) (speech recognition).
 
 ![MeetCue during a call](site/images/call-en.png)
