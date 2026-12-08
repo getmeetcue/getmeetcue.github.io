@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { LiveUtterance, Source, Utterance } from '../../shared/types';
 import type { SttSegment, SttWord } from '../stt/provider';
 
@@ -78,7 +77,7 @@ export class UtteranceAssembler {
     if (!this.open) {
       this.details = { words: [], label: null };
       this.open = {
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         source: this.source,
         speaker: null,
         tMs: Math.max(0, s.tMs),

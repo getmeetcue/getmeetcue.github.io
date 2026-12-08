@@ -7,3 +7,4 @@ resources/models
 .DS_Store
 # Keys
 .env
+.claude
