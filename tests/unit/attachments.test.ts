@@ -1,13 +1,12 @@
 import { strToU8, zipSync } from 'fflate';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decode, extract, ExtractError } from '../../src/main/attachments/extract';
-import { type Block, contextBlocks, fileBlocks, withPrefix } from '../../src/main/ai/fileBlocks';
-import { SessionFiles } from '../../src/main/session/files';
-import { toMarkdown } from '../../src/main/storage/markdown';
-import { SessionStore, type StoredAttachment } from '../../src/main/storage/sessions';
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { decode, extract, ExtractError } from '../../src/core/attachments/extract';
+import { type Block, contextBlocks, fileBlocks, withPrefix } from '../../src/core/ai/fileBlocks';
+import { SessionFiles } from '../../src/core/session/files';
+import { toMarkdown } from '../../src/core/storage/markdown';
+import { SessionStore, type StoredAttachment } from '../../src/core/storage/sessions';
+import { MemoryPersistence } from './memory';
 import { kindOf } from '../../src/shared/attachments';
 
 const read = (name: string) => extract(name.split('.')[1]!, readFileSync(`tests/fixtures/${name}`));
@@ -107,7 +106,7 @@ describe('for Claude', () => {
       digest: null,
       ...over,
     }) as StoredAttachment;
-  const src = { type: 'file' as const, file_id: 'f1' };
+  const src = { type: 'base64' as const, media_type: 'x', data: 'y' };
   const brief = (blocks: Block[]) =>
     blocks.map((b) => (b.type === 'text' ? b.text.replace(/\n/g, ' ') : b.type));
 
@@ -157,61 +156,54 @@ describe('for Claude', () => {
 });
 
 describe('in a session', () => {
-  let dir: string;
+  let db: MemoryPersistence;
   let store: SessionStore;
   let session: string;
   let n: number;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'meetcue-'));
-    store = new SessionStore(join(dir, 't.db'));
+    db = new MemoryPersistence();
+    store = new SessionStore(db);
     session = store.create({ language: 'ru', meetingType: 'call', context: '' }).id;
     n = 0;
   });
-  afterEach(() => {
-    vi.useRealTimers();
-    store.close();
-    rmSync(dir, { recursive: true });
-  });
 
-  const add = (name: string, over: Partial<StoredAttachment> = {}) => {
+  const add = async (name: string, over: Partial<StoredAttachment> = {}) => {
     const id = `a${n++}`;
-    const path = join(dir, id);
-    writeFileSync(path, 'data');
-    store.addAttachment({
-      id,
-      sessionId: session,
-      chatId: null,
-      name,
-      kind: 'text',
-      mime: 'text/plain',
-      size: 4,
-      tokens: 1,
-      path,
-      aiPath: path,
-      text: `text of ${name}`,
-      thumb: null,
-      inContext: true,
-      mode: 'full',
-      digest: null,
-      ...over,
-    });
+    const blob = new Blob(['data']);
+    await store.addAttachment(
+      {
+        id,
+        sessionId: session,
+        chatId: null,
+        name,
+        kind: 'text',
+        mime: 'text/plain',
+        size: 4,
+        aiSize: 4,
+        tokens: 1,
+        text: `text of ${name}`,
+        thumb: null,
+        inContext: true,
+        mode: 'full',
+        digest: null,
+        ...over,
+      },
+      { original: blob, ai: blob },
+    );
     return id;
   };
+  const MB = 1024 * 1024;
   const pdf = { kind: 'pdf' as const, mime: 'application/pdf', text: null };
-  function files(upload = true) {
-    const ai = {
-      uploadFile: vi.fn(async (name: string) => `id-${name}`),
-      deleteFile: vi.fn(async () => undefined),
-      digest: vi.fn(async () => 'DIGEST'),
-    };
+  function files() {
+    const ai = { digest: vi.fn(async () => 'DIGEST') };
     const onProblem = vi.fn();
-    return { ai, onProblem, f: new SessionFiles({ store, ai, upload, onProblem }, session, 'ru') };
+    return { ai, onProblem, f: new SessionFiles({ store, ai, onProblem }, session, 'ru') };
   }
   const text = (blocks: Block[]) => JSON.stringify(blocks);
 
   it('context files go with everything, files of one question only with it', async () => {
-    add('cv.md');
-    const once = add('shot.md', { inContext: false });
+    await add('cv.md');
+    const once = await add('shot.md', { inContext: false });
     const { f } = files();
     expect(text(await f.context(100))).toContain('cv.md');
     expect(text(await f.context(100))).not.toContain('shot.md');
@@ -224,45 +216,55 @@ describe('in a session', () => {
     expect(text(await f.context(100))).not.toContain('shot.md');
   });
 
-  it('uploads a file once, and deletes it in the end', async () => {
-    add('a.pdf', pdf);
-    const { f, ai } = files();
+  it('a PDF is sent as it is, and read only once', async () => {
+    await add('a.pdf', pdf);
+    const { f } = files();
+    const read = vi.spyOn(db, 'getBlobs');
     const first = await f.context(1000);
     expect(await f.context(1000)).toEqual(first);
-    expect(first[0]).toMatchObject({ type: 'document', source: { file_id: 'id-a.pdf' } });
-    expect(ai.uploadFile).toHaveBeenCalledTimes(1);
-    await f.cleanUp();
-    expect(ai.deleteFile).toHaveBeenCalledWith('id-a.pdf');
+    expect(first[0]).toMatchObject({
+      type: 'document',
+      source: { type: 'base64', media_type: 'application/pdf', data: 'ZGF0YQ==' },
+    });
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('sends a file along when it cannot be uploaded, and says so when that is impossible', async () => {
-    add('a.pdf', pdf);
-    const { f, ai, onProblem } = files();
-    ai.uploadFile.mockRejectedValue(new Error());
-    expect((await f.context(1000))[0]).toMatchObject({
-      source: { type: 'base64', data: 'ZGF0YQ==' },
-    });
-    expect(onProblem).not.toHaveBeenCalled();
-    add('gone.pdf', { ...pdf, aiPath: join(dir, 'nowhere') });
-    expect(await f.context(1000)).toHaveLength(1);
+  it('says so when a file is gone', async () => {
+    const id = await add('gone.pdf', pdf);
+    db.files.delete(id);
+    const { f, onProblem } = files();
+    expect(await f.context(1000)).toEqual([]);
     expect(onProblem).toHaveBeenCalledTimes(1);
   });
 
-  it('a slow upload does not hold a hint up', async () => {
-    add('cv.md');
-    add('slow.pdf', pdf);
-    const { f, ai } = files();
-    let done!: (id: string) => void;
-    ai.uploadFile.mockReturnValue(new Promise((r) => (done = r)));
-    const t0 = Date.now();
+  it('a file that is slow to read does not hold a hint up', async () => {
+    await add('cv.md');
+    const slow = await add('slow.pdf', pdf);
+    const blobs = db.files.get(slow)!;
+    let done!: (b: typeof blobs) => void;
+    db.getBlobs = () => new Promise((r) => (done = r));
+    const { f } = files();
     expect(text(await f.context(50))).not.toContain('slow.pdf');
-    expect(Date.now() - t0).toBeLessThan(1000);
-    done('late');
-    expect(text(await f.context(50))).toContain('late');
+    done(blobs);
+    expect(text(await f.context(500))).toContain('slow.pdf');
+  });
+
+  it('what is too large for every hint goes as a digest', async () => {
+    await add('small.pdf', { ...pdf, aiSize: 2 * MB });
+    await add('big.pdf', { ...pdf, aiSize: 5 * MB });
+    await add('next.pdf', { ...pdf, aiSize: 3 * MB });
+    const { f, ai } = files();
+    const names = async () =>
+      (await f.context(100)).map((b) => (b.type === 'document' ? b.title : 'digest'));
+    expect(await names()).toEqual(['small.pdf', 'next.pdf']);
+    expect(await f.makeDigests()).toBe(true);
+    expect(ai.digest).toHaveBeenCalledTimes(1);
+    expect(await names()).toEqual(['small.pdf', 'digest', 'next.pdf']);
+    expect((await f.forQuestion([])).map((b) => 'title' in b && b.title)).toEqual(['big.pdf']);
   });
 
   it('hints get digests, typed questions get the files', async () => {
-    add('big.md', { mode: 'digest' });
+    await add('big.md', { mode: 'digest' });
     const { f, ai } = files();
     expect(text(await f.context(100))).toContain('text of big.md');
     expect(await f.makeDigests()).toBe(true);
@@ -273,27 +275,8 @@ describe('in a session', () => {
     expect(text(await f.forQuestion([]))).toContain('text of big.md');
   });
 
-  it('are stored with it, exported by name and deleted with it', () => {
-    const draft = add('draft.md', { sessionId: null });
-    add('cv.md');
-    expect(store.attachments(null).map((a) => a.name)).toEqual(['draft.md']);
-    store.moveAttachment(draft, session, 'p', 'p');
-    expect(store.attachments(null)).toEqual([]);
-    const chat = {
-      id: 'c',
-      kind: 'question' as const,
-      tMs: 0,
-      text: '',
-      quote: null,
-      fragments: null,
-      status: 'done' as const,
-    };
-    store.upsertChat(session, { ...chat, attachments: [draft] });
-    const s = store.get(session)!;
-    expect(s.chat[0]!.attachments).toEqual([draft]);
-    expect(s.attachments[0]).toMatchObject({ name: 'draft.md', inContext: true });
-    expect(toMarkdown(s)).toContain('## Файлы\n\n- draft.md\n- cv.md');
-    store.delete(session);
-    expect(store.attachment(draft)).toBeNull();
+  it('are listed in the export', async () => {
+    await add('cv.md');
+    expect(toMarkdown(store.get(session)!)).toContain('## Файлы\n\n- cv.md');
   });
 });

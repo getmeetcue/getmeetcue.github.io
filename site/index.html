@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>MeetCue: live help with what to say on a call</title>
+    <meta
+      name="description"
+      content="MeetCue listens to your call and suggests answers while you talk. It runs in Chrome or Edge, with your own API keys."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <header>
+      <a class="name" href="./"
+        ><img src="./icon.svg" width="28" height="28" alt="" /> MeetCue
+        <span class="beta">Beta</span></a
+      >
+      <a href="./ru/" lang="ru">Русский</a>
+    </header>
+    <main>
+      <h1>Know what to say while you are still on the call</h1>
+      <p class="lead">
+        MeetCue turns the call into text as people speak and, when you are asked something, suggests
+        an answer based on your notes and files.
+      </p>
+      <p><a class="button" href="./app/">Open MeetCue</a></p>
+      <p class="note">
+        Free and open source. Nothing to install: it runs in Chrome or Edge on a Mac or Windows
+        computer. You pay Anthropic and Deepgram for what you use.
+      </p>
+      <img
+        class="shot"
+        src="./images/call-en.png"
+        width="2360"
+        height="1280"
+        alt="MeetCue during a call: the transcript on the left, a suggested answer on the right"
+      />
+      <h2>How to start</h2>
+      <ol class="steps">
+        <li>
+          <strong>Get two keys.</strong> One from
+          <a href="https://platform.claude.com/settings/keys">Anthropic</a> for the suggestions, one
+          from <a href="https://console.deepgram.com/signup">Deepgram</a> for speech recognition.
+          MeetCue asks for them the first time.
+        </li>
+        <li>
+          <strong>Add what it should know.</strong> Paste the agenda or your notes, or attach files.
+        </li>
+        <li>
+          <strong>Start and share the sound.</strong> Choose the tab with the call, or the entire
+          screen for an app, and leave the sound switch on.
+        </li>
+      </ol>
+      <img
+        class="shot"
+        src="./images/sound-en.png"
+        width="2360"
+        height="1280"
+        loading="lazy"
+        alt="How to connect sound: for a tab or for an app"
+      />
+      <h2>Where your data goes</h2>
+      <ul>
+        <li>The sound of the call goes from your browser straight to Deepgram.</li>
+        <li>The text, your notes and files go straight to Anthropic.</li>
+        <li>
+          The history and the keys stay in your browser. MeetCue has no server, accounts or
+          trackers.
+        </li>
+      </ul>
+      <p><a href="./privacy.html">Privacy policy</a></p>
+      <h2>What you need</h2>
+      <ul>
+        <li>
+          Chrome or Edge 142 or newer, on a computer. Firefox, Safari and phones cannot pass the
+          sound of a call to a page.
+        </li>
+        <li>For calls in a browser tab: any Mac or Windows computer.</li>
+        <li>For calls in the Zoom or Teams app: Windows, or a Mac with macOS 14.2 or newer.</li>
+      </ul>
+      <h2>Questions</h2>
+      <details>
+        <summary>Why do I need my own keys?</summary>
+        <p>
+          MeetCue has no server and charges nothing, so speech recognition and the suggestions are
+          billed to your own accounts. This also means that nobody stands between you and those
+          services.
+        </p>
+      </details>
+      <details>
+        <summary>How much does an hour cost?</summary>
+        <p>
+          Roughly $1 to $1.50, as estimated in December 2026: about $0.70 for Deepgram, the rest for
+          Claude. It depends on how much is said and on your files. Check the current prices of
+          <a href="https://deepgram.com/pricing">Deepgram</a>, which gives new accounts free credit,
+          and <a href="https://claude.com/pricing">Anthropic</a>.
+        </p>
+      </details>
+      <details>
+        <summary>Does it work with headphones?</summary>
+        <p>
+          Yes. MeetCue takes the sound from the computer, not from the air. With Bluetooth
+          headphones, choose the computer’s own microphone in the settings for better sound.
+        </p>
+      </details>
+      <details>
+        <summary>What about the Zoom or Teams app?</summary>
+        <p>
+          Share the entire screen with system sound on. The picture is switched off at once; only
+          the sound is used. Mute music and notifications, as MeetCue hears them too. If it does not
+          work, join the call in a browser tab.
+        </p>
+      </details>
+      <details>
+        <summary>There is no sound. What can I do?</summary>
+        <p>
+          Share again, and make sure the sound switch at the bottom of the dialog is on. On a Mac,
+          allow the browser to record the screen and system audio in System Settings, under Privacy
+          &amp; Security, then restart the browser.
+        </p>
+      </details>
+      <details>
+        <summary>Do I have to tell the others?</summary>
+        <p>
+          Yes. A transcript counts as a recording in many places, and the law may require everyone’s
+          consent. Tell people before you start.
+        </p>
+      </details>
+      <details>
+        <summary>Can I use it in a job interview?</summary>
+        <p>
+          Only if the company allows it. Many forbid live AI help, so ask first. MeetCue is fine for
+          practising beforehand.
+        </p>
+      </details>
+      <details>
+        <summary>Is it available in my country?</summary>
+        <p>
+          MeetCue is, but you need an Anthropic key, and Anthropic serves only
+          <a href="https://www.anthropic.com/supported-countries">these countries</a>.
+        </p>
+      </details>
+      <details>
+        <summary>What if I clear my browser data?</summary>
+        <p>
+          The history goes with it. In the settings you can save it all to a file and load it back.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <a href="./privacy.html">Privacy</a>
+      <a href="./terms.html">Terms</a>
+      <a href="https://github.com/xSyndrom/meetcue">Source code</a>
+      <a href="https://github.com/xSyndrom/meetcue/issues">Report a problem</a>
+    </footer>
+  </body>
+</html>

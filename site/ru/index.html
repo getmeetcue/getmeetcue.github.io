@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>MeetCue: подсказки прямо во время звонка</title>
+    <meta
+      name="description"
+      content="MeetCue слушает звонок и подсказывает ответы по ходу разговора. Работает в Chrome и Edge с вашими API-ключами."
+    />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <header>
+      <a class="name" href="./"
+        ><img src="../icon.svg" width="28" height="28" alt="" /> MeetCue
+        <span class="beta">Beta</span></a
+      >
+      <a href="../" lang="en">English</a>
+    </header>
+    <main>
+      <h1>Подскажет, что ответить, пока звонок идёт</h1>
+      <p class="lead">
+        MeetCue превращает разговор в текст и, когда вас о чём-то спрашивают, предлагает ответ с
+        учётом ваших заметок и файлов.
+      </p>
+      <p><a class="button" href="../app/">Открыть MeetCue</a></p>
+      <p class="note">
+        Бесплатно, с открытым кодом. Ничего не нужно устанавливать: работает в Chrome или Edge на
+        Mac и Windows. Вы платите только Anthropic и Deepgram за использование.
+      </p>
+      <img
+        class="shot"
+        src="../images/call-ru.png"
+        width="2360"
+        height="1280"
+        alt="MeetCue во время звонка: слева текст разговора, справа подсказка"
+      />
+      <h2>Как начать</h2>
+      <ol class="steps">
+        <li>
+          <strong>Получите два ключа.</strong> Один в
+          <a href="https://platform.claude.com/settings/keys">Anthropic</a> для подсказок, другой в
+          <a href="https://console.deepgram.com/signup">Deepgram</a> для распознавания речи. MeetCue
+          спросит их при первом запуске.
+        </li>
+        <li>
+          <strong>Расскажите о звонке.</strong> Вставьте повестку или заметки, приложите файлы.
+        </li>
+        <li>
+          <strong>Начните и поделитесь звуком.</strong> Выберите вкладку со звонком, а для
+          приложения — весь экран, и не выключайте передачу звука.
+        </li>
+      </ol>
+      <img
+        class="shot"
+        src="../images/sound-ru.png"
+        width="2360"
+        height="1280"
+        loading="lazy"
+        alt="Как подключить звук вкладки или приложения"
+      />
+      <h2>Куда уходят данные</h2>
+      <ul>
+        <li>Звук звонка идёт из вашего браузера напрямую в Deepgram.</li>
+        <li>Текст, заметки и файлы идут напрямую в Anthropic.</li>
+        <li>
+          История и ключи остаются в вашем браузере. У MeetCue нет сервера, аккаунтов и трекеров.
+        </li>
+      </ul>
+      <p><a href="./privacy.html">Политика конфиденциальности</a></p>
+      <h2>Что нужно</h2>
+      <ul>
+        <li>
+          Chrome или Edge 142 или новее, на компьютере. Firefox, Safari и телефоны не умеют
+          передавать странице звук звонка.
+        </li>
+        <li>Для звонков во вкладке браузера: любой Mac или компьютер с Windows.</li>
+        <li>Для звонков в приложении Zoom или Teams: Windows или Mac с macOS 14.2 или новее.</li>
+      </ul>
+      <h2>Вопросы</h2>
+      <details>
+        <summary>Зачем нужны свои ключи?</summary>
+        <p>
+          У MeetCue нет сервера, и он ничего не берёт с вас, поэтому распознавание речи и подсказки
+          оплачиваются с ваших счетов. Зато между вами и этими сервисами никого нет.
+        </p>
+      </details>
+      <details>
+        <summary>Сколько стоит час?</summary>
+        <p>
+          Примерно 1–1,5 доллара по оценке на декабрь 2026 года: около 0,7 доллара за Deepgram,
+          остальное за Claude. Зависит от того, сколько говорят и какие файлы приложены. Проверьте
+          текущие цены <a href="https://deepgram.com/pricing">Deepgram</a> (новым аккаунтам дают
+          бесплатный кредит) и <a href="https://claude.com/pricing">Anthropic</a>.
+        </p>
+      </details>
+      <details>
+        <summary>Работает ли в наушниках?</summary>
+        <p>
+          Да. MeetCue берёт звук из компьютера, а не из воздуха. С Bluetooth-наушниками для лучшего
+          звука выберите в настройках встроенный микрофон компьютера.
+        </p>
+      </details>
+      <details>
+        <summary>А приложение Zoom или Teams?</summary>
+        <p>
+          Поделитесь всем экраном с включённым звуком системы. Картинка сразу отключается, нужен
+          только звук. Выключите музыку и уведомления: их MeetCue тоже слышит. Если не получается,
+          зайдите на звонок через вкладку браузера.
+        </p>
+      </details>
+      <details>
+        <summary>Нет звука. Что делать?</summary>
+        <p>
+          Поделитесь ещё раз и проверьте, что переключатель звука внизу окна включён. На Mac
+          разрешите браузеру запись экрана и системного звука в «Системных настройках», раздел
+          «Конфиденциальность и безопасность», и перезапустите браузер.
+        </p>
+      </details>
+      <details>
+        <summary>Нужно ли предупреждать собеседников?</summary>
+        <p>
+          Да. Во многих странах расшифровка считается записью, и закон может требовать согласия всех
+          участников. Предупредите до начала.
+        </p>
+      </details>
+      <details>
+        <summary>Можно ли использовать на собеседовании?</summary>
+        <p>
+          Только если компания разрешает. Многие запрещают помощь ИИ во время интервью, поэтому
+          спросите заранее. Для подготовки MeetCue подходит.
+        </p>
+      </details>
+      <details>
+        <summary>Работает ли в моей стране?</summary>
+        <p>
+          MeetCue работает, но нужен ключ Anthropic, а он доступен только в
+          <a href="https://www.anthropic.com/supported-countries">этих странах</a>.
+        </p>
+      </details>
+      <details>
+        <summary>Что будет, если очистить данные браузера?</summary>
+        <p>
+          История удалится вместе с ними. В настройках её можно целиком сохранить в файл и загрузить
+          обратно.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <a href="./privacy.html">Конфиденциальность</a>
+      <a href="./terms.html">Условия</a>
+      <a href="https://github.com/xSyndrom/meetcue">Исходный код</a>
+      <a href="https://github.com/xSyndrom/meetcue/issues">Сообщить о проблеме</a>
+    </footer>
+  </body>
+</html>

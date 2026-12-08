@@ -3,15 +3,7 @@ import assert from 'node:assert/strict';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function autoEnd({ page, app, dg, wav, step, shot }) {
-  // Not to bother whoever runs the test.
-  await app.evaluate(({ Notification }) => {
-    globalThis.notified = 0;
-    Notification.prototype.show = function () {
-      globalThis.notified++;
-      globalThis.lastNotification = this;
-    };
-  });
+export async function autoEnd({ page, dg, wav, step, shot }) {
   const banner = page.getByRole('alert').filter({ hasText: 'Сессия завершится через' });
   const start = async (settings, { silence = 0, lang = 'ru' } = {}) => {
     await page.evaluate((s) => window.api.saveSettings(s), {
@@ -132,19 +124,24 @@ export async function autoEnd({ page, app, dg, wav, step, shot }) {
   await banner.waitFor(within(8000));
   assert.match(await banner.textContent(), /6 секунд тишины\. Сессия завершится через (30|29) с/);
   await shot('20-silence');
-  await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.prototype.isFocused = () => false;
+  // Another tab is in front, as it would be during a call.
+  await page.evaluate(() => {
+    document.hasFocus = () => false;
+    window.notified = [];
+    window.Notification = class {
+      static permission = 'granted';
+      constructor(title) {
+        window.notified.push(title);
+      }
+    };
+    return window.api.saveSettings({ notify: true });
   });
   await toast.waitFor(within(35_000));
   const [quiet] = await sessions();
   assert.equal(quiet.endReason, 'auto_silence');
   assert.ok(quiet.durationMs < 4000, `length ${quiet.durationMs}`);
-  assert.ok((await app.evaluate(() => globalThis.notified)) >= 1);
+  assert.deepEqual(await page.evaluate(() => window.notified), ['Сессия сохранена']);
   step('auto-end AC4, AC6: noise without speech ends the session; a notification is sent');
-  await app.evaluate(() => globalThis.lastNotification.emit('action', {}, 0));
-  await page.getByRole('button', { name: 'Стоп' }).waitFor();
-  await stop();
-  step('"resume" works from the notification as well');
   await page.getByRole('button', { name: 'Назад' }).click();
   await page.getByText('Завершено автоматически: прощание').first().waitFor();
 

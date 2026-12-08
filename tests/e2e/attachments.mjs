@@ -1,12 +1,12 @@
 // Files as context, before and during a call.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const FIX = 'tests/fixtures';
 
-export async function attachments({ page, app, dg, ai, dir, wav, userData, step, shot }) {
+export async function attachments({ page, dg, ai, dir, wav, step, shot }) {
   // A real screenshot of the app, large enough to be scaled down.
   const png = join(dir, 'board.png');
   await page.setViewportSize({ width: 2000, height: 1200 });
@@ -149,7 +149,7 @@ export async function attachments({ page, app, dg, ai, dir, wav, userData, step,
   await page.getByRole('dialog').getByRole('img').waitFor();
   await page.getByRole('button', { name: 'Закрыть' }).click();
   await chip('drop.pdf').click();
-  await page.getByRole('dialog').getByRole('img').waitFor();
+  await page.getByRole('dialog').locator('iframe').waitFor();
   await shot('15-preview');
   await page.getByRole('button', { name: 'Закрыть' }).click();
   for (const name of await names(null))
@@ -166,7 +166,6 @@ export async function attachments({ page, app, dg, ai, dir, wav, userData, step,
   await page.reload();
   await start.waitFor();
   assert.equal((await names(null)).length, 5);
-  const uploads = ai.files.length;
   await page.locator('input[type=file]').setInputFiles(wav);
   await start.click();
   await page.getByRole('button', { name: 'Стоп' }).waitFor();
@@ -187,20 +186,17 @@ export async function attachments({ page, app, dg, ai, dir, wav, userData, step,
   const r1 = last('SUGGEST');
   assert.deepEqual(brief(r1).slice(0, 6), [
     '<file name="drop.png"> (the image below)',
-    'image:file',
-    'document:file',
+    'image:base64',
+    'document:base64',
     '<file name="cv.docx">',
     '<file name="budget.xlsx">',
     '<file name="roadmap.pptx">',
   ]);
   assert.match(JSON.stringify(r1.messages), /Анна Петрова, аналитик/);
   assert.equal(r1.messages[0].content[5].cache_control.ttl, '1h');
-  assert.equal(ai.files.length, uploads + 2);
-  const image = ai.files.at(-2).body.includes('image/png') ? ai.files.at(-2) : ai.files.at(-1);
-  // The size is in the PNG header.
-  const at = image.raw.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
-  assert.equal(image.raw.readUInt32BE(at + 16), 1568);
-  assert.match(image.body, /expires_in_seconds/);
+  // The width is in the PNG header.
+  const png0 = Buffer.from(r1.messages[0].content[1].source.data, 'base64');
+  assert.equal(png0.readUInt32BE(16), 1568);
   step('files AC2: the very first hint comes with every file, pictures scaled, PDFs whole, cached');
 
   const input = page.getByLabel('Спросите AI');
@@ -286,23 +282,19 @@ export async function attachments({ page, app, dg, ai, dir, wav, userData, step,
   await page.getByRole('dialog').getByText('Анна Петрова').waitFor();
   await shot('17-history-files');
   await page.getByRole('button', { name: 'Закрыть' }).click();
-  const folder = join(userData, 'sessions', id, 'attachments');
-  assert.ok(readdirSync(folder).length >= 8);
-  await app.evaluate(({ shell }) => {
-    shell.openPath = async (p) => ((globalThis.opened = p), '');
-  });
-  await page.evaluate(
-    (id) =>
-      window.api
-        .listAttachments(id)
-        .then((l) => window.api.openAttachment(l.find((a) => a.name === 'cv.docx').id)),
+  const doc = await page.evaluate(
+    (id) => window.api.listAttachments(id).then((l) => l.find((a) => a.name === 'cv.docx').id),
     id,
   );
-  assert.ok(existsSync(await app.evaluate(() => globalThis.opened)));
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.evaluate((a) => window.api.openAttachment(a), doc),
+  ]);
+  assert.deepEqual(readFileSync(await file.path()), readFileSync(`${FIX}/cv.docx`));
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
   await page.getByRole('searchbox').waitFor();
   await wait(300);
-  assert.ok(!existsSync(folder));
+  assert.deepEqual(await page.evaluate((id) => window.api.listAttachments(id), id), []);
   step('files AC7: they are in the history, can be opened, and go when the session is deleted');
 }

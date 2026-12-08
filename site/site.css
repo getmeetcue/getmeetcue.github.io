@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fafaf9;
+  --panel: #ffffff;
+  --line: #e2e2df;
+  --text: #1b1b19;
+  --muted: #62625d;
+  --accent: #0f766e;
+  --soft: #e6f4f1;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --panel: #1e1e1c;
+    --line: #34342f;
+    --text: #ecece8;
+    --muted: #a3a39b;
+    --accent: #2dd4bf;
+    --soft: #12302d;
+    --on-accent: #06201d;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    17px/1.6 system-ui,
+    sans-serif;
+}
+header,
+main,
+footer {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+header,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+header .name {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-right: auto;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.beta {
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+footer {
+  margin-top: 4rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+a {
+  color: var(--accent);
+}
+h1 {
+  max-width: 20ch;
+  margin: 2.5rem 0 1rem;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin: 3.5rem 0 1rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+p,
+li {
+  max-width: 44rem;
+}
+.lead {
+  color: var(--muted);
+  font-size: 1.2rem;
+}
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border-radius: 0.6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+}
+.steps {
+  padding-left: 1.4rem;
+}
+.steps li {
+  margin-bottom: 0.6rem;
+}
+.steps li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+details {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details p {
+  margin: 0.5rem 0;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

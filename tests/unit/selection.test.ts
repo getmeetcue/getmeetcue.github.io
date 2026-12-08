@@ -1,16 +1,13 @@
-import Database from 'better-sqlite3';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AiClient, PromptBase } from '../../src/main/ai/client';
-import type { Turn } from '../../src/main/ai/fileBlocks';
-import { surroundings } from '../../src/main/ai/context';
-import { SessionChat } from '../../src/main/session/chat';
-import { SessionController } from '../../src/main/session/controller';
-import { toMarkdown } from '../../src/main/storage/markdown';
-import { SessionStore } from '../../src/main/storage/sessions';
-import type { SttHandlers } from '../../src/main/stt/provider';
+import type { AiClient, PromptBase } from '../../src/core/ai/client';
+import type { Turn } from '../../src/core/ai/fileBlocks';
+import { surroundings } from '../../src/core/ai/context';
+import { SessionChat } from '../../src/core/session/chat';
+import { SessionController } from '../../src/core/session/controller';
+import { toMarkdown } from '../../src/core/storage/markdown';
+import type { SessionStore } from '../../src/core/storage/sessions';
+import { newStore } from './memory';
+import type { SttHandlers } from '../../src/core/stt/provider';
 import type { SelectionFragment, Utterance } from '../../src/shared/types';
 
 const SEC = 1000;
@@ -55,16 +52,12 @@ function fakeAi() {
   return { calls, ai: ai as unknown as AiClient };
 }
 
-let dir: string;
 let store: SessionStore;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'meetcue-'));
-  store = new SessionStore(join(dir, 't.db'));
+  store = newStore();
 });
 afterEach(() => {
   vi.useRealTimers();
-  store.close();
-  rmSync(dir, { recursive: true });
 });
 
 describe('surroundings', () => {
@@ -137,10 +130,8 @@ describe('priority over automatic hints', () => {
         ai,
         sttKey: 'k',
         emit: () => undefined,
-        audioDir: null,
         autoEnd: { farewell: false, silenceMs: null },
         onAutoEnd: () => undefined,
-        voices: null,
         createProvider: (_o, h) => {
           stt = h;
           return {
@@ -193,22 +184,5 @@ describe('storage', () => {
     const md = toMarkdown(got);
     for (const part of ['**Пояснение [00:00]**', '> раз\n> два', 'Смысл', '- Да'])
       expect(md).toContain(part);
-  });
-
-  it('upgrades a database made by version 0.1.0', () => {
-    const path = join(dir, 'old.db');
-    new SessionStore(path).close();
-    const raw = new Database(path);
-    raw.exec('ALTER TABLE chat DROP COLUMN fragments');
-    raw.exec(
-      "INSERT INTO sessions (id, started_at, language, meeting_type, context) VALUES ('s',1,'ru','call','')",
-    );
-    raw.exec(
-      "INSERT INTO chat (id, session_id, kind, t_ms, text, status) VALUES ('c','s','answer',0,'old','done')",
-    );
-    raw.close();
-    const upgraded = new SessionStore(path);
-    expect(upgraded.get('s')!.chat[0]).toMatchObject({ text: 'old', fragments: null });
-    upgraded.close();
   });
 });

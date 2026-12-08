@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LatestQueue } from '../../src/main/ai/queue';
+import { LatestQueue } from '../../src/core/ai/queue';
 
 function setup() {
   const started: string[] = [];

@@ -23,8 +23,6 @@ export interface Utterance {
 /** An utterance on screen: `interim` is the not-yet-final tail. */
 export interface LiveUtterance extends Utterance {
   interim: string;
-  /** This utterance used to be a part of that one, by mistake. */
-  splitFrom?: string;
 }
 
 export type AttachmentKind = 'image' | 'pdf' | 'text';
@@ -56,13 +54,20 @@ export interface AddFile {
 }
 
 export type AttachmentError =
-  'unsupported' | 'too_big' | 'too_many' | 'too_long' | 'unreadable' | 'pdf_locked' | 'pdf_pages';
+  | 'unsupported'
+  | 'too_big'
+  | 'too_many'
+  | 'too_long'
+  | 'unreadable'
+  | 'pdf_locked'
+  | 'pdf_pages'
+  | 'no_space';
 
 export type AttachmentResult =
   { ok: true; value: Attachment } | { ok: false; error: AttachmentError };
 
 export type AttachmentPreview =
-  { kind: 'image'; url: string } | { kind: 'text'; text: string } | { kind: 'none' };
+  { kind: 'image' | 'pdf'; url: string } | { kind: 'text'; text: string } | { kind: 'none' };
 
 /** What can be done with selected transcript text. */
 export type SelectionAction = 'explain' | 'reply';
@@ -141,17 +146,20 @@ export interface Settings {
   micDeviceId: string;
   micLabel: string;
   listenMic: boolean;
-  saveAudio: boolean;
   autoEndFarewell: boolean;
   autoEndSilence: boolean;
   silenceMinutes: number;
+  /** Tell when a session has ended by itself. */
+  notify: boolean;
+  /** Keep the keys after the tab is closed. */
+  rememberKeys: boolean;
   consentShown: boolean;
+  soundHelpShown: boolean;
 }
 
 export interface SettingsView extends Settings {
   hasKey: Record<SecretName, boolean>;
   devMode: boolean;
-  platform: string;
 }
 
 export type ErrorCode =
@@ -162,6 +170,8 @@ export type ErrorCode =
   | 'overloaded'
   | 'network'
   | 'refusal'
+  | 'stt_refused'
+  | 'bad_import'
   | 'bad_file'
   | 'unknown';
 
@@ -172,7 +182,8 @@ export type AppEvent =
   /** Corrections made after the fact. */
   | { type: 'utterances'; utterances: LiveUtterance[] }
   | { type: 'speakers'; sessionId: string; speakers: Speaker[] }
-  | { type: 'diarization-degraded' }
+  /** Something could not be saved. */
+  | { type: 'storage-error' }
   | { type: 'attachments'; sessionId: string | null }
   | { type: 'utterance-removed'; id: string }
   | { type: 'chat'; sessionId: string; item: ChatItem }
@@ -183,9 +194,7 @@ export type AppEvent =
   | { type: 'auto-end'; reason: AutoEndReason; endsAt: number; silenceSec: number }
   | { type: 'auto-end-cancelled' }
   /** It has ended by itself, and can be resumed until then. */
-  | { type: 'session-ended'; id: string; resumableUntil: number }
-  /** The user has asked for it from outside the window. */
-  | { type: 'resume-requested'; id: string };
+  | { type: 'session-ended'; id: string; resumableUntil: number };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
@@ -193,12 +202,9 @@ export interface Api {
   getSettings(): Promise<SettingsView>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   /** An empty value removes the key. */
-  setSecret(name: SecretName, value: string): Promise<Result<null>>;
+  setSecret(name: SecretName, value: string): Promise<void>;
+  forgetKeys(): Promise<void>;
   verifySecret(name: SecretName): Promise<Result<null>>;
-  requestMic(): Promise<boolean>;
-  /** Call right before getDisplayMedia. */
-  prepareSystemAudio(allOutputs: boolean): Promise<void>;
-  openPrivacySettings(kind: 'system-audio' | 'microphone'): Promise<void>;
   startSession(config: StartConfig): Promise<Result<SessionMeta>>;
   stopSession(): Promise<string | null>;
   /** Goes on with a session that has ended by itself. Returns its length so far. */
@@ -238,8 +244,11 @@ export interface Api {
   listSessions(query: string): Promise<SessionMeta[]>;
   getSession(id: string): Promise<SessionFull | null>;
   deleteSession(id: string): Promise<void>;
-  exportSession(id: string): Promise<boolean>;
+  exportSession(id: string): Promise<void>;
+  /** The whole history, as a file. */
+  exportAll(): Promise<void>;
+  /** Returns how many sessions were added. */
+  importAll(file: File): Promise<Result<number>>;
   summarizeSession(id: string): Promise<Result<null>>;
-  saveAudioTest(files: { source: Source; pcm: ArrayBuffer }[]): Promise<string>;
   onEvent(cb: (e: AppEvent) => void): () => void;
 }

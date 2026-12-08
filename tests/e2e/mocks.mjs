@@ -21,9 +21,13 @@ export async function mockDeepgram() {
     res.statusCode = req.headers.authorization === 'Token good-key' ? 200 : 401;
     res.end('{}');
   });
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    handleProtocols: (offered) => (offered.has('token') ? 'token' : false),
+  });
   server.on('upgrade', (req, socket, head) => {
-    if (req.headers.authorization !== 'Token good-key' || state.refuse) {
+    const offered = (req.headers['sec-websocket-protocol'] ?? '').replace(/\s/g, '');
+    if (offered !== 'token,good-key' || state.refuse) {
       socket.end(`HTTP/1.1 ${state.refuse ? 503 : 401} x\r\n\r\n`);
       return;
     }
@@ -102,17 +106,17 @@ export async function mockDeepgram() {
 
 export async function mockClaude() {
   const requests = [];
-  const files = [];
+  const state = { keys: new Set() };
   const server = createServer((req, res) => {
     const chunks = [];
     req.on('data', (d) => chunks.push(d));
     req.on('end', async () => {
       const raw = Buffer.concat(chunks);
-      if (req.url.startsWith('/v1/files')) {
-        if (req.method === 'POST') files.push({ raw, body: raw.toString('latin1') });
-        res.setHeader('content-type', 'application/json');
-        return res.end(JSON.stringify({ id: `file_${files.length}`, type: 'file' }));
-      }
+      // It is called from a page of another site.
+      res.setHeader('access-control-allow-origin', '*');
+      res.setHeader('access-control-allow-headers', '*');
+      if (req.headers.authorization) state.keys.add(req.headers.authorization);
+      if (req.method === 'OPTIONS') return res.end();
       const body = raw.toString();
       const json = body ? JSON.parse(body) : {};
       requests.push(json);
@@ -182,5 +186,5 @@ export async function mockClaude() {
     });
   });
   const url = await listen(server);
-  return { url, requests, files, close: () => server.close() };
+  return { url, requests, state, close: () => server.close() };
 }

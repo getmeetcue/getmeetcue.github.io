@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTranscript, EMPTY_SUMMARY, toSummarize } from '../../src/main/ai/context';
+import { buildTranscript, EMPTY_SUMMARY, toSummarize } from '../../src/core/ai/context';
 import type { Utterance } from '../../src/shared/types';
 
 const MIN = 60_000;

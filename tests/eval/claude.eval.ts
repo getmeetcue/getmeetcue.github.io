@@ -2,11 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { AiClient, type PromptBase } from '../../src/main/ai/client';
-import { contextBlocks, fileBlocks, withPrefix } from '../../src/main/ai/fileBlocks';
-import { answerTask, suggestTask } from '../../src/main/ai/prompts';
-import { selectionTask } from '../../src/main/ai/selectionPrompts';
-import type { StoredAttachment } from '../../src/main/storage/sessions';
+import { AiClient, type PromptBase } from '../../src/core/ai/client';
+import { contextBlocks, fileBlocks, withPrefix } from '../../src/core/ai/fileBlocks';
+import { answerTask, suggestTask } from '../../src/core/ai/prompts';
+import { selectionTask } from '../../src/core/ai/selectionPrompts';
+import type { StoredAttachment } from '../../src/core/storage/sessions';
 import { classifySuggestion, parseCard } from '../../src/shared/card';
 
 try {
@@ -100,24 +100,21 @@ describe('Claude', () => {
     expect(r.summary.actionItems.length).toBeGreaterThan(0);
   });
 
-  it('files: upload, read, digest, delete', async () => {
-    const pdf = readFileSync('tests/fixtures/cv.pdf');
-    const id = await ai.uploadFile('cv.pdf', 'application/pdf', pdf);
-    try {
-      const file = { name: 'cv.pdf', kind: 'pdf', mode: 'full', text: null, digest: null };
-      const source = { type: 'file' as const, file_id: id };
-      const blocks = contextBlocks([{ file: file as StoredAttachment, source }]);
-      await ai.warmUp(base, blocks);
-      const text = await ask(
-        answerTask(said('-'), 'Чьё резюме приложено? Только имя.', null),
-        blocks,
-      );
-      expect(text).toMatch(/Anna|Анн/);
-      expect(await ai.digest(fileBlocks(file as StoredAttachment, source), 'ru')).toMatch(
-        /Petrova|Петров/,
-      );
-    } finally {
-      await ai.deleteFile(id);
-    }
+  it('files: read, digest', async () => {
+    const file = { name: 'cv.pdf', kind: 'pdf', mode: 'full', text: null, digest: null };
+    const source = {
+      type: 'base64' as const,
+      media_type: 'application/pdf',
+      data: readFileSync('tests/fixtures/cv.pdf').toString('base64'),
+    };
+    const blocks = contextBlocks([{ file: file as StoredAttachment, source }]);
+    await ai.warmUp(base, blocks);
+    const text = await ask(
+      answerTask(said('-'), 'Чьё резюме приложено? Только имя.', null),
+      blocks,
+    );
+    expect(text).toMatch(/Anna|Анн/);
+    const digest = await ai.digest(fileBlocks(file as StoredAttachment, source), 'ru');
+    expect(digest).toMatch(/Petrova|Петров/);
   });
 });

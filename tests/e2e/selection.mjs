@@ -57,7 +57,7 @@ function tools(page) {
   return { toolbar, selected, point, drag, select, inWindow, press };
 }
 
-export async function liveSelection({ page, app, dg, ai, step, shot }) {
+export async function liveSelection({ page, dg, ai, step, shot }) {
   const { toolbar, selected, drag, select, inWindow, press } = tools(page);
   const feed = page.locator('section').first().locator('.overflow-y-auto');
   const scroll = () => feed.evaluate((e) => e.scrollTop);
@@ -99,12 +99,6 @@ export async function liveSelection({ page, app, dg, ai, step, shot }) {
   assert.equal(await scroll(), before);
   await inWindow();
   await shot('7-toolbar');
-
-  // Cmd+C is the standard menu command. Not invoked, to leave the clipboard of the tester alone.
-  const canCopy = await app.evaluate(({ Menu }) =>
-    Menu.getApplicationMenu().items.some((m) => m.submenu?.items.some((i) => i.role === 'copy')),
-  );
-  assert.ok(canCopy);
 
   const t0 = Date.now();
   await press('Пояснить');

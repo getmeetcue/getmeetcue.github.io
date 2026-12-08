@@ -1,16 +1,12 @@
-import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AiClient } from '../../src/main/ai/client';
-import { AutoEnd, type AutoEndOptions } from '../../src/main/session/autoEnd';
-import { SessionController } from '../../src/main/session/controller';
-import { mayBeFarewell } from '../../src/main/session/farewell';
-import { SoundLog } from '../../src/main/session/echo';
-import { AudioHistory } from '../../src/main/speakers/diarizer';
-import type { VoiceEmbedder } from '../../src/main/speakers/embedder';
-import { SessionStore } from '../../src/main/storage/sessions';
-import type { SttHandlers } from '../../src/main/stt/provider';
+import type { AiClient } from '../../src/core/ai/client';
+import { AutoEnd, type AutoEndOptions } from '../../src/core/session/autoEnd';
+import { SessionController } from '../../src/core/session/controller';
+import { mayBeFarewell } from '../../src/core/session/farewell';
+import { SoundLog } from '../../src/core/session/echo';
+import type { SessionStore } from '../../src/core/storage/sessions';
+import { newStore } from './memory';
+import type { SttHandlers } from '../../src/core/stt/provider';
 import type { AppEvent } from '../../src/shared/types';
 
 const SEC = 1000;
@@ -282,40 +278,25 @@ describe('AutoEnd', () => {
 describe('audio that goes on from a given time', () => {
   it('SoundLog', () => {
     const log = new SoundLog(10_000);
-    log.add(Buffer.alloc(3200, 60));
+    log.add(new Int16Array(1600).fill(15000).buffer);
     expect(log.heard(10_000, 10_050)).toBe(true);
     expect(log.heard(0, 9000)).toBe(true); // before the start: the first moment
     expect(log.heard(10_200, 10_300)).toBe(false);
   });
-  it('AudioHistory', () => {
-    const h = new AudioHistory(10_000);
-    h.add(Buffer.alloc(3200, 1));
-    expect(h.slice(10_000, 10_100)).toHaveLength(3200);
-    expect(h.slice(0, 100)).toHaveLength(0);
-  });
 });
 
 describe('ending and resuming a session', () => {
-  let dir: string;
   let store: SessionStore;
   let events: AppEvent[];
   let stt: SttHandlers[];
-  let voices: number[];
   let c: SessionController;
   let ended: Promise<void> | null;
 
-  const embedder = (): VoiceEmbedder => ({
-    embed: async () => [Float32Array.from({ length: 8 }, (_, i) => (i === voices[0] ? 1 : 0.01))],
-    close: () => undefined,
-  });
-
   beforeEach(() => {
     vi.useFakeTimers();
-    dir = mkdtempSync(join(tmpdir(), 'meetcue-'));
-    store = new SessionStore(join(dir, 't.db'));
+    store = newStore();
     events = [];
     stt = [];
-    voices = [];
     ended = null;
     const ai = {
       warmUp: async () => undefined,
@@ -331,8 +312,6 @@ describe('ending and resuming a session', () => {
         ai: ai as unknown as AiClient,
         sttKey: 'k',
         emit: (e) => events.push(e),
-        audioDir: dir,
-        voices: embedder(),
         autoEnd: { farewell: true, silenceMs: 5 * MIN },
         onAutoEnd: (reason) => (ended = c.stop(reason)),
         createProvider: (_o, h) => {
@@ -350,14 +329,11 @@ describe('ending and resuming a session', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    store.close();
-    rmSync(dir, { recursive: true });
   });
 
   /** Something said at a given second of the current run. */
-  const say = async (text: string, sec: number, who: number, label = 0) => {
-    voices = [who];
-    c.audio('them', Buffer.alloc(32 * 10_000, 60));
+  const say = async (text: string, sec: number, label: number) => {
+    c.audio('them', new Int16Array(160_000).fill(9000).buffer);
     const words = text
       .split(' ')
       .map((w, i) => ({ text: w, tMs: sec * SEC + i * 500, endMs: sec * SEC + (i + 1) * 500 }));
@@ -390,24 +366,21 @@ describe('ending and resuming a session', () => {
 
   it('goes on as the same session: times, voices and all', async () => {
     await say('Первый говорит вот это', 2, 0);
-    await say('Второй отвечает вот так', 5, 1, 1);
+    await say('Второй отвечает вот так', 5, 1);
     await say('Всем спасибо и пока', 8, 0);
     await pass(31 * SEC);
     await pass(3 * SEC);
     await ended;
     const { id } = c.meta;
     expect(saved()).toMatchObject({ endReason: 'auto_farewell', durationMs: 10_000 });
-    const wav = join(dir, `${id}-them.wav`);
-    const size = statSync(wav).size;
     store.nameSpeaker(id, { id: 0, name: 'Анна', role: '' });
 
     await pass(MIN);
-    expect(c.resume(['them'], embedder())).toBe(10_000);
+    expect(c.resume(['them'])).toBe(10_000);
     expect(saved()).toMatchObject({ status: 'recording', endReason: null });
     stt.at(-1)!.onStatus('connected');
-    // Speech recognition now calls them the other way round.
-    await say('Снова второй что-то говорит', 1, 1, 0);
-    await say('И снова первый говорит', 4, 0, 1);
+    await say('Снова второй что-то говорит', 1, 1);
+    await say('И снова первый говорит', 4, 0);
     expect(lines()).toEqual([
       '2 0: Первый говорит вот это',
       '5 1: Второй отвечает вот так',
@@ -422,7 +395,6 @@ describe('ending and resuming a session', () => {
     await pass(3 * SEC);
     expect(saved().endReason).toBe('manual');
     expect(saved().durationMs).toBeGreaterThan(10_000);
-    expect(existsSync(wav) && statSync(wav).size).toBeGreaterThan(size);
   });
 
   it('after resuming, it can end by itself again', async () => {
@@ -430,7 +402,7 @@ describe('ending and resuming a session', () => {
     await pass(34 * SEC);
     await ended;
     ended = null;
-    c.resume(['them'], embedder());
+    c.resume(['them']);
     stt.at(-1)!.onStatus('connected');
     await pass(2 * MIN);
     expect(ended).toBeNull(); // the old goodbye is forgotten

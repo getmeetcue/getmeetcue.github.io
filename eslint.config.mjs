@@ -15,6 +15,8 @@ export default ts.config(
         setTimeout: 'readonly',
         URL: 'readonly',
         window: 'readonly',
+        location: 'readonly',
+        sessionStorage: 'readonly',
         fetch: 'readonly',
         navigator: 'readonly',
         performance: 'readonly',

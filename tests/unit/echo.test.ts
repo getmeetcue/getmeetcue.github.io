@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EchoFilter, echoScore, similarity, SoundLog } from '../../src/main/session/echo';
-import type { SttSegment } from '../../src/main/stt/provider';
+import { EchoFilter, echoScore, similarity, SoundLog } from '../../src/core/session/echo';
+import type { SttSegment } from '../../src/core/stt/provider';
 
 /** Words of 300 ms each. */
 const seg = (text: string, tMs: number): SttSegment => {
@@ -150,11 +150,7 @@ describe('EchoFilter', () => {
 
 it('SoundLog knows when there was sound', () => {
   const log = new SoundLog();
-  const chunk = (value: number) => {
-    const b = Buffer.alloc(3200);
-    for (let i = 0; i < b.length; i += 2) b.writeInt16LE(value, i);
-    return b;
-  };
+  const chunk = (value: number) => new Int16Array(1600).fill(value).buffer;
   for (const v of [0, 0, 5000, 0, 0, 0]) log.add(chunk(v)); // sound from 200 to 300 ms
   expect(log.heard(200, 299)).toBe(true);
   expect(log.heard(-500, 250)).toBe(true);

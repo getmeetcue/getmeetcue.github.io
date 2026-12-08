@@ -34,39 +34,6 @@ export const CONFIG = {
     endedMs: 100,
     /** Delays between attempts to open a device; then we wait for the next change. */
     retryMs: [300, 500, 1000, 2000, 4000],
-    /** Time for the OS to switch a Bluetooth headset between its profiles. */
-    headsetMs: 800,
-  },
-  speakers: {
-    /** Off: everyone on the other side is one speaker. */
-    enabled: true,
-    /** Voices are compared by cosine similarity. A phrase belongs to a speaker if it is no more than
-     *  `sameGap` less like that speaker's phrases than they are like each other. */
-    sameGap: 0.2,
-    sameMin: 0.3,
-    /** Likeness assumed until a speaker has said enough. */
-    unknownUnity: 0.5,
-    /** How much the speech recognition's opinion shifts that. */
-    prior: 0.05,
-    /** Speech needed to introduce a new speaker. */
-    newVoiceMs: 1500,
-    /** Two speakers are one if they differ by less than this, and one is two if by more. */
-    mergeGap: 0.08,
-    mergeMin: 0.4,
-    splitGap: 0.22,
-    splitMs: 3000,
-    /** A change of voice inside a phrase. */
-    changeBelow: 0.35,
-    changeMargin: 0.12,
-    knownVoice: 0.5,
-    pieceMs: 1500,
-    maxPieces: 12,
-    wholeMs: 10_000,
-    /** Shorter phrases do not tell whose voice it is. */
-    minMs: 500,
-    /** Phrases in line for the background process; beyond that they keep the first guess. */
-    maxWaiting: 20,
-    audioMs: 120_000,
   },
   attachments: {
     maxBytes: 20 * 1024 * 1024,
@@ -83,11 +50,9 @@ export const CONFIG = {
     slowTokens: 30_000,
     /** Files smaller than this are not worth a digest. */
     digestTokens: 4000,
-    /** Uploaded copies are deleted after the call; should that fail, they expire. */
-    uploadExpirySec: 24 * 3600,
-    /** Largest file sent along with a request when it could not be uploaded. */
-    maxInlineBytes: 8 * 1024 * 1024,
-    /** How long a hint, and a typed question, wait for files that are still being uploaded. */
+    /** Files that go with every hint, all together. What is over is condensed. */
+    maxInlineBytes: 6 * 1024 * 1024,
+    /** How long a hint, and a typed question, wait for files that are still being read. */
     hintWaitMs: 3000,
     questionWaitMs: 30_000,
   },

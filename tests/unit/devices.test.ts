@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  chooseDevices,
-  cleanName,
-  type DeviceInfo,
-  sameHeadset,
-} from '../../src/renderer/src/audio/devices';
+import { chooseDevices, cleanName, type DeviceInfo, sameHeadset } from '../../src/ui/audio/devices';
 
 const dev = (kind: 'in' | 'out', deviceId: string, label: string, groupId = deviceId) =>
   ({ kind: kind === 'in' ? 'audioinput' : 'audiooutput', deviceId, label, groupId }) as DeviceInfo;

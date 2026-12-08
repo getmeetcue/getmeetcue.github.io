@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { quickVerdict } from '../../src/main/ai/detector';
-import { UtteranceAssembler } from '../../src/main/session/assembler';
-import { backoffMs, toSegments } from '../../src/main/stt/deepgram';
+import { quickVerdict } from '../../src/core/ai/detector';
+import { UtteranceAssembler } from '../../src/core/session/assembler';
+import { toSegments } from '../../src/core/stt/deepgram';
 import { classifySuggestion, parseCard } from '../../src/shared/card';
 
 describe('quickVerdict', () => {
@@ -80,9 +80,6 @@ describe('deepgram helpers', () => {
       { text: 'a b', speaker: 0, tMs: 6000, endMs: 7500 },
       { text: 'c', speaker: 1, tMs: 8000, endMs: 8500 },
     ]);
-  });
-  it('backs off up to a limit', () => {
-    expect([0, 1, 2, 20].map(backoffMs)).toEqual([500, 1000, 2000, 15_000]);
   });
 });
 

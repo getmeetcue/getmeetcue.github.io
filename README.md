@@ -1,103 +1,45 @@
 # MeetCue
 
-Десктоп-ассистент для звонков: слушает собеседника, транскрибирует речь и подсказывает, что ответить.
+A live AI assistant for calls. It turns a call into text as people speak and suggests what to answer, using your notes and files. **Beta.**
 
-## Запуск
+It runs in Chrome or Edge, with no server and nothing to install. You bring your own API keys for [Anthropic](https://platform.claude.com/settings/keys) (suggestions) and [Deepgram](https://console.deepgram.com/signup) (speech recognition).
 
-Нужен Node 22+.
+![MeetCue during a call](site/images/call-en.png)
+
+## Run it locally
+
+You need Node 22.12 or newer, and Chrome or Edge.
 
 ```bash
 npm install
-npm run app:mac          # собрать dist/mac-arm64/MeetCue.app
-open dist/mac-arm64/MeetCue.app
+npm run dev
 ```
 
-`npm run dev` — режим разработки. Учтите: в нём macOS выдаёт разрешения терминалу, из которого запущено приложение, а не MeetCue. Системный звук проверяйте в собранном `.app`.
+Open http://localhost:5199/app/ and follow the steps on the screen.
 
-## Ключи
+| Command               | What it does                                                        |
+| --------------------- | ------------------------------------------------------------------- |
+| `npm run build`       | Builds the site into `dist`                                         |
+| `npm test`            | Unit tests                                                          |
+| `npm run test:e2e`    | Tests in real Chrome, with stand-ins for the paid services          |
+| `npm run eval:claude` | Checks against the real Claude; needs `ANTHROPIC_API_KEY` in `.env` |
 
-Настройки → вставьте ключи и нажмите «Проверить». Хранятся зашифрованными (`safeStorage`).
+## Privacy
 
-- Anthropic: https://platform.claude.com
-- Deepgram: https://console.deepgram.com
+- The sound of the call goes from your browser straight to Deepgram; the text and your files, to Anthropic.
+- The history and the keys stay in your browser. There are no trackers.
+- Tell the other participants that the call is being transcribed. Some countries require it by law.
 
-## Разрешения
+## Limitations
 
-**macOS 14.2+**
+- Chrome or Edge 142+ on a computer only: other browsers and phones cannot pass the sound of a call to a page.
+- For calls in an app, such as Zoom, you share the entire screen with sound; on a Mac this needs macOS 14.2+. All the sounds of the computer are heard.
+- The history is in one browser: clearing the site's data deletes it. Save it to a file in the settings.
+- Voices are told apart by Deepgram and sometimes mixed up; you can correct them.
+- Anthropic is [not available everywhere](https://www.anthropic.com/supported-countries).
 
-- **Запись системного звука**: запрос появится при первом старте. Если отказали: «Системные настройки» → «Конфиденциальность и безопасность» → «Запись экрана и системного звука» → «Только запись системного звука». Затем перезапустите MeetCue.
-- **Микрофон**: если включено «Слушать мой микрофон».
+The earlier desktop version is in the `electron-legacy` branch.
 
-Приложение подписано ad-hoc, поэтому после пересборки macOS может спросить снова. Для распространения нужен Developer ID (см. `electron-builder.yml`).
+## License
 
-**Windows**: для системного звука разрешение не нужно, только для микрофона.
-
-**Проверка**: Настройки → «Проверить звук» пишет 10 секунд каждого потока в WAV.
-
-### Наушники и смена устройств
-
-- **Собеседник** захватывается из системного звука со всех выходов сразу (macOS 14.2+, Windows 11). Неважно, какие наушники выбраны в самом Zoom или Teams. Где это не поддерживается, берётся системное устройство вывода.
-- **Я**: микрофон, выбранный в настройках, а если не выбран или отключён — системный по умолчанию. Если в системе по умолчанию стоит виртуальное устройство, выберите микрофон вручную.
-- Наушники можно надевать и снимать во время звонка: потоки переподключаются сами.
-- **Bluetooth**: пока включён микрофон наушников, система переводит их в режим гарнитуры (HFP, 8–16 кГц), и звук становится хуже. Это ограничение ОС. Лучше слушать через наушники, а микрофон компьютера выбрать в настройках.
-- **Без наушников** микрофон слышит собеседника из колонок. Работает эхоподавление, а совпавшие по тексту и времени фразы убираются (`session/echo.ts`).
-
-### Кто говорит
-
-Реплики разных людей подписываются «Спикер 1», «Спикер 2»… Щелчок по метке — задать имя и роль, правый щелчок по реплике — исправить спикера.
-
-Ограничения:
-
-- Точность падает, когда люди перебивают друг друга, при похожих голосах, плохой связи и когда несколько человек сидят у одного микрофона.
-- Первые секунды речи нового участника метка может быть неточной.
-- Фразы короче полусекунды подписываются по догадке Deepgram.
-
-### Автозавершение
-
-Если все попрощались и 15 секунд молчат или речи нет 5 минут, появится отсчёт, после него сессия сохранится сама. Новая речь или «Продолжить запись» его отменяют. Ещё две минуты сессию можно возобновить. Отключается в настройках.
-
-Пока нет связи с Deepgram, автозавершение не работает: иначе обрыв выглядел бы как тишина.
-
-### Файлы
-
-Картинки, PDF, TXT, MD, JSON, CSV, DOCX, XLSX, PPTX: до 20 МБ, до 10 на сессию. Перетащите, вставьте из буфера или нажмите скрепку, до звонка или в чате.
-
-Картинки и PDF на время звонка загружаются в Files API Anthropic, чтобы не отправлять их с каждой подсказкой. После звонка копии удаляются, а если не вышло, сами исчезают через 24 часа. Остальные файлы читаются локально, в Claude уходит их текст.
-
-## Как устроено
-
-```
-src/shared    типы, константы (модели и тайминги — config.ts), разбор карточек
-src/main      ключи, SQLite, распознавание (stt/), Claude (ai/), ход звонка (session/)
-src/preload   мост с типом Api
-src/renderer  интерфейс, захват звука (audio/), строки (i18n/)
-```
-
-- **Звук**: два потока → AudioWorklet → PCM16 16 кГц → IPC → WebSocket. На macOS запись экрана не нужна: источником видео для `getDisplayMedia` служит собственное окно, берётся только звук.
-- **Распознавание**: Deepgram `nova-3` (`ru`, `en`). Другой сервис — реализуйте `TranscriptionProvider`. При обрыве до 60 с звука хранится и досылается.
-- **Когда подсказывать** (`ai/detector.ts`): междометия отсекаются сразу. Явный вопрос идёт прямо в Sonnet, он может ответить `SKIP`. Остальное сначала оценивает Haiku. Так в главном случае нет лишнего запроса.
-- **Выделение в транскрипте**: «Пояснить» и «Ответить» (`ai/selectionPrompts.ts`) идут в Claude сразу, мимо очереди автоподсказок, с репликами ±2 минуты вокруг. Пока текст выделен, уже показанные реплики не обновляются: иначе браузер сбросил бы выделение.
-- **Спикеры** (`main/speakers`): Deepgram даёт черновую метку сразу. После конца фразы отдельный процесс (`sherpa-onnx`, модель 3D-Speaker CAM++, 30 МБ) сверяет голос с уже встреченными и правит метку на месте. Если он упал, остаются метки Deepgram.
-- **Автозавершение** (`session/autoEnd.ts`): прощание сначала ищется по словам (`session/farewell.ts`), затем Haiku подтверждает по последним двум минутам. Отсчёт идёт в main-процессе и не зависит от окна.
-- **Файлы** (`main/attachments`, `ai/fileBlocks.ts`): идут в начале каждого запроса в неизменном порядке и кэшируются.
-- **Сохранение**: каждая распознанная фраза сразу пишется в SQLite.
-
-Данные и логи: `~/Library/Application Support/meetcue` или `%APPDATA%\meetcue` (регистр может отличаться). В логах нет текста разговоров и ключей; `ai_stream.firstMs` — задержка до первого слова.
-
-## Проверки
-
-```bash
-npm test            # unit-тесты (в Node из Electron: под него собран SQLite)
-npm run test:e2e    # всё приложение на локальных моках Deepgram и Claude
-npm run lint
-npm run eval:speakers   # точность определения спикеров (macOS, несколько минут)
-```
-
-Без звонка: на экране подготовки в dev-режиме можно подать аудиофайл вместо собеседника. В собранном приложении — запуск с `--dev-tools`.
-
-## Сборка
-
-```bash
-npm run dist:mac
-npm run dist:win
-```
+[MIT](LICENSE)

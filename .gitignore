@@ -1,9 +1,6 @@
 node_modules
-out
 dist
 *.log
-# Downloaded by scripts/fetch-model.mjs
-resources/models
 .DS_Store
 # Keys
 .env
