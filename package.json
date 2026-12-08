@@ -19,6 +19,7 @@
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
     "eval:speakers": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.eval.config.mts speakers",
     "eval:farewell": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.eval.config.mts farewell",
+    "eval:claude": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.eval.config.mts claude",
     "model": "node scripts/fetch-model.mjs",
     "postinstall": "node scripts/fetch-model.mjs",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
