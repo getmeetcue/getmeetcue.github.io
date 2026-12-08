@@ -21,7 +21,7 @@
     "eval:farewell": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.eval.config.mts farewell",
     "eval:claude": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.eval.config.mts claude",
     "model": "node scripts/fetch-model.mjs",
-    "postinstall": "node scripts/fetch-model.mjs",
+    "postinstall": "node scripts/fetch-model.mjs && install-electron",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "rebuild": "electron-builder install-app-deps",
     "natives": "npm i --no-save --force sherpa-onnx-darwin-x64@2.0.3 sherpa-onnx-darwin-arm64@2.0.3 sherpa-onnx-win-x64@2.0.3",
