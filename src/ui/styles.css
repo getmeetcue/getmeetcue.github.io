@@ -1,52 +1,91 @@
 @import 'tailwindcss';
 @source './';
 
-:root {
-  color-scheme: light dark;
+/*
+ * Themes. Every colour of the app is one of these variables: components never name a colour.
+ * site/public/theme.js sets data-theme before the page is drawn; src/ui/theme.ts changes it.
+ * Each pair of text and background passes WCAG AA, which tests/unit/theme.test.ts checks.
+ */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
   --bg: #fafaf9;
   --panel: #ffffff;
   --line: #e2e2df;
   --text: #1b1b19;
-  --muted: #6b6b66;
+  --muted: #62625d;
   --accent: #0f766e;
-  --accent-soft: #e6f4f1;
+  --accent-soft: #e3f2ef;
   --on-accent: #ffffff;
   --danger: #b42318;
   --warn-bg: #fdf3d8;
   --warn-text: #6b4a00;
   --me: #57534e;
+  --select: #b8e0d8;
+  --shadow: rgb(0 0 0 / 0.12);
+  --scrim: rgb(0 0 0 / 0.4);
   --spk-0: #0f766e;
   --spk-1: #7c3aed;
-  --spk-2: #b45309;
+  --spk-2: #a64b06;
   --spk-3: #1d4ed8;
   --spk-4: #be185d;
-  --spk-5: #4d7c0f;
+  --spk-5: #4a7310;
   --spk-6: #b91c1c;
-  --spk-7: #0e7490;
+  --spk-7: #0e6f86;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161615;
-    --panel: #1e1e1c;
-    --line: #34342f;
-    --text: #ecece8;
-    --muted: #9c9c94;
-    --accent: #2dd4bf;
-    --accent-soft: #12302d;
-    --on-accent: #06201d;
-    --danger: #ff8a7a;
-    --warn-bg: #3a2e0c;
-    --warn-text: #f5d98a;
-    --me: #a8a29e;
-    --spk-0: #2dd4bf;
-    --spk-1: #c4a7ff;
-    --spk-2: #fbbf5d;
-    --spk-3: #8ab4ff;
-    --spk-4: #ff8fc4;
-    --spk-5: #a8d65c;
-    --spk-6: #ff9d94;
-    --spk-7: #67d8ef;
-  }
+/* Medium grey and soft contrast, for long calls. */
+:root[data-theme='gray'] {
+  color-scheme: dark;
+  --bg: #4b4c50;
+  --panel: #55565b;
+  --line: #6b6c72;
+  --text: #ecece6;
+  --muted: #cdcdc6;
+  --accent: #7fe0d0;
+  --accent-soft: #3e5553;
+  --on-accent: #13312d;
+  --danger: #ffc4ba;
+  --warn-bg: #5e5233;
+  --warn-text: #f7e3a8;
+  --me: #d6d3cf;
+  --select: #2f6a62;
+  --shadow: rgb(0 0 0 / 0.3);
+  --scrim: rgb(20 20 22 / 0.55);
+  --spk-0: #7fe0d0;
+  --spk-1: #d9c6ff;
+  --spk-2: #ffd08a;
+  --spk-3: #b5cdff;
+  --spk-4: #ffb8da;
+  --spk-5: #c6e58e;
+  --spk-6: #ffbcb5;
+  --spk-7: #93e3f5;
+}
+/* Nearly black, not #000. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111110;
+  --panel: #1a1a18;
+  --line: #2e2e2a;
+  --text: #ecece8;
+  --muted: #a3a39b;
+  --accent: #2dd4bf;
+  --accent-soft: #11302c;
+  --on-accent: #06201d;
+  --danger: #ff8a7a;
+  --warn-bg: #3a2e0c;
+  --warn-text: #f5d98a;
+  --me: #aca6a1;
+  --select: #1e5a52;
+  --shadow: rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
+  --spk-0: #2dd4bf;
+  --spk-1: #c4a7ff;
+  --spk-2: #fbbf5d;
+  --spk-3: #8ab4ff;
+  --spk-4: #ff8fc4;
+  --spk-5: #a8d65c;
+  --spk-6: #ff9d94;
+  --spk-7: #67d8ef;
 }
 @theme inline {
   --color-bg: var(--bg);
@@ -60,6 +99,9 @@
   --color-danger: var(--danger);
   --color-warn-bg: var(--warn-bg);
   --color-warn-text: var(--warn-text);
+  --color-scrim: var(--scrim);
+  --shadow-md: 0 4px 6px -1px var(--shadow), 0 2px 4px -2px var(--shadow);
+  --shadow-lg: 0 10px 15px -3px var(--shadow), 0 4px 6px -4px var(--shadow);
 }
 html,
 body,
@@ -83,4 +125,29 @@ button:not(:disabled) {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+::selection {
+  background-color: var(--select);
+  color: var(--text);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+/* Only while the theme changes, so that no other transition is touched. */
+.theme-fade,
+.theme-fade *,
+.theme-fade *::before,
+.theme-fade *::after,
+.theme-fade *::placeholder {
+  transition-property:
+    background-color, border-color, color, fill, stroke, outline-color !important;
+  transition-duration: 150ms !important;
+  transition-timing-function: ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-fade,
+  .theme-fade * {
+    transition: none !important;
+  }
 }

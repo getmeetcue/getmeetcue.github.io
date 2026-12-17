@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Card, parseCard } from '../../shared/card';
+import { answerText, type Card, type Part, type PartLabels, parseCard } from '../../shared/card';
 import type {
   Attachment,
   ChatItem,
@@ -193,6 +193,80 @@ export function TranscriptPane(p: {
   );
 }
 
+const labels = (): PartLabels => ({
+  start: t('startWith'),
+  example: t('example'),
+  close: t('closeWith'),
+  practice: t('practice'),
+});
+
+function Answer({ parts }: { parts: Part[] }) {
+  const l = labels();
+  return (
+    <div className="space-y-1.5 text-lg leading-snug">
+      {parts.map((p, i) =>
+        p.kind === 'point' ? (
+          <div key={i} className="flex gap-2">
+            <span className="text-muted">•</span>
+            <div className="min-w-0">
+              <Md text={p.text} />
+            </div>
+          </div>
+        ) : p.kind === 'text' ? (
+          <Md key={i} text={p.text} />
+        ) : (
+          <div key={i}>
+            <span className="text-xs font-semibold text-muted">{l[p.kind]}</span>
+            <Md text={p.text} />
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Questions to ask first, then the answer. Cards of version 0.1 keep their own form. */
+function CardBody({ card }: { card: Card }) {
+  if (card.variants.length) return <Variants card={card} />;
+  return (
+    <div className="space-y-3">
+      {card.clarify.length > 0 && (
+        <section aria-label={t('clarifyBlock')}>
+          <h4 className="mb-1 text-xs font-semibold text-muted">{t('clarifyBlock')}</h4>
+          <ul className="space-y-1.5">
+            {card.clarify.map((q, i) => (
+              <li
+                key={i}
+                className="flex items-start justify-between gap-3 rounded-lg border border-line px-3 py-1.5"
+              >
+                <div className="min-w-0 text-[17px] leading-snug">
+                  <Md text={q} />
+                </div>
+                <CopyButton text={q} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {card.answer.length > 0 && (
+        <section aria-label={t('answerBlock')} className="rounded-lg bg-accent-soft px-3 py-2">
+          <div className="mb-1 flex justify-between gap-3">
+            <h4 className="text-xs font-semibold text-muted">{t('answerBlock')}</h4>
+            <CopyButton text={answerText(card.answer, labels())} />
+          </div>
+          <Answer parts={card.answer} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+const TypeLabel = ({ card }: { card: Card }) =>
+  card.type && (
+    <span className="rounded-full border border-line px-1.5">{t(`type_${card.type}`)}</span>
+  );
+
+/** Version 0.1: short, detailed, clarify. */
 function Variants({ card }: { card: Card }) {
   return (
     <div className="space-y-3">
@@ -220,10 +294,11 @@ function Suggestion({ item, asker }: { item: ChatItem; asker: string }) {
           <span className="font-semibold text-accent">{t('hint')}</span>
           {asker && <span className="font-semibold">{asker}</span>}
           <span className="tabular-nums">{clock(item.tMs)}</span>
+          <TypeLabel card={card} />
         </div>
         <h3 className="text-base font-semibold">{card.title || '…'}</h3>
       </header>
-      <Variants card={card} />
+      <CardBody card={card} />
       {item.error && <p className="mt-2 text-sm text-danger">{t(`err_${item.error}`)}</p>}
     </article>
   );
@@ -288,13 +363,14 @@ function SelectionCard(p: { item: ChatItem; names: string[]; onJump: (j: Jump) =
             {t(item.kind === 'reply' ? 'replyCard' : 'explanationCard')}
           </span>
           <span className="tabular-nums">{clock(fragments[0]?.tMs ?? item.tMs)}</span>
+          {card && <TypeLabel card={card} />}
         </div>
         {!item.text && item.status === 'streaming' && <p className="text-muted">{t('thinking')}</p>}
         {item.text &&
           (card ? (
             <>
               <h3 className="text-base font-semibold">{card.title}</h3>
-              <Variants card={card} />
+              <CardBody card={card} />
             </>
           ) : (
             <div className="text-[17px]">

@@ -1,4 +1,11 @@
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Source } from '../../shared/types';
 import { levels } from '../audio/capture';
 import { t } from '../i18n';
@@ -20,7 +27,9 @@ export function Button({
   );
 }
 
-export function IconButton(p: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+export function IconButton(
+  p: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; ref?: Ref<HTMLButtonElement> },
+) {
   const { label, ...rest } = p;
   return (
     <button
@@ -40,6 +49,7 @@ const PATHS = {
   clip: 'M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7',
   close: 'M6 6l12 12M18 6 6 18',
   back: 'M15 5l-7 7 7 7',
+  theme: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3v18M12 7.5h5M12 12h6.5M12 16.5h5',
 };
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
   return (
@@ -102,7 +112,7 @@ export function Dialog(p: {
       ref={ref}
       aria-label={p.title}
       onClose={p.onClose}
-      className={`m-auto ${p.wide ? 'w-[min(44rem,calc(100vw-2rem))]' : 'w-[min(30rem,calc(100vw-2rem))]'} rounded-xl border border-line bg-panel p-5 text-text backdrop:bg-black/40`}
+      className={`m-auto ${p.wide ? 'w-[min(44rem,calc(100vw-2rem))]' : 'w-[min(30rem,calc(100vw-2rem))]'} rounded-xl border border-line bg-panel p-5 text-text backdrop:bg-scrim`}
     >
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 className="text-lg font-semibold">{p.title}</h2>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ErrorCode, SessionFull, SessionMeta } from '../../shared/types';
 import { Chip } from '../components/attachments';
 import { SessionPanes } from '../components/panes';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { Button, clock, Icon, IconButton } from '../components/ui';
 import { locale, t } from '../i18n';
 import { upsert } from '../live';
@@ -41,6 +42,7 @@ export function History(p: {
           <Icon name="back" />
         </IconButton>
         <h1 className="text-lg font-semibold">{t('history')}</h1>
+        <ThemeMenu className="ml-auto" />
       </div>
       <input
         type="search"
@@ -143,6 +145,7 @@ export function SessionView(p: { id: string; onBack: () => void; onDeleted: () =
         >
           {t('delete')}
         </Button>
+        <ThemeMenu className="ml-auto" />
       </header>
       {error && <p className="px-4 py-2 text-sm text-danger">{t(`err_${error}`)}</p>}
       {(s.summary || s.context.trim() || s.attachments.length > 0) && (

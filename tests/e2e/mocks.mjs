@@ -106,7 +106,8 @@ export async function mockDeepgram() {
 
 export async function mockClaude() {
   const requests = [];
-  const state = { keys: new Set() };
+  // delay: between the parts of a streamed answer, ms.
+  const state = { keys: new Set(), delay: 20 };
   const server = createServer((req, res) => {
     const chunks = [];
     req.on('data', (d) => chunks.push(d));
@@ -161,19 +162,19 @@ export async function mockClaude() {
       const text = prompt.includes('TASK: EXPLAIN')
         ? '**SLA** и **RTO** — это про доступность сервиса.\n- **RTO**: за сколько его поднимут после сбоя.'
         : prompt.includes('TASK: REPLY')
-          ? 'TITLE: Бюджет и риски\n## SHORT\nУложимся в **текущий бюджет**.\n## CLARIFY\nКакие риски для вас **главные**?'
+          ? 'TYPE: scenario\nTITLE: Бюджет и риски\n## CLARIFY\n- Какие риски для вас **главные**?\n- Бюджет уже утверждён?\n## ANSWER\nSTART: Уложимся в **текущий бюджет**, если зафиксируем объём.\n- риски по срокам\n- резерв на интеграции'
           : prompt.includes('TASK: ANSWER')
             ? 'Скажите, что **уточните сроки** у команды.'
             : /погод/.test(prompt.split('TASK: SUGGEST')[1])
               ? 'SKIP'
-              : 'TITLE: Опыт с Salesforce\n## SHORT\nДа, я **три года** работал аналитиком по Salesforce.\n## DETAILED\nНа последнем проекте я вёл **миграцию CRM**: собирал требования, описывал процессы и запускал пилот. [подставь свой пример]\n## CLARIFY\nВас интересует **настройка** или **аналитика**?';
+              : 'TYPE: behavioral\nTITLE: Опыт с Salesforce\n## CLARIFY\n- Вам интереснее **настройка** или отчёты?\n- Рассказать на примере из банка?\n## ANSWER\nSTART: Да, я **три года** работал аналитиком по Salesforce.\n- миграция CRM в банке\n- требования и процессы\n- запуск пилота\nEXAMPLE: [вставь свой пример: отчёты и аналитика]';
       res.setHeader('content-type', 'text/event-stream');
       const ev = (o) => res.write(`event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`);
       ev({ type: 'message_start', message: { ...message(''), stop_reason: null } });
       ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
       for (const part of text.match(/[\s\S]{1,12}/g)) {
         ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } });
-        await new Promise((r) => setTimeout(r, 20));
+        await new Promise((r) => setTimeout(r, state.delay ?? 20));
       }
       ev({ type: 'content_block_stop', index: 0 });
       ev({

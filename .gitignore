@@ -5,3 +5,4 @@ dist
 # Keys
 .env
 .claude
+tests/eval/out

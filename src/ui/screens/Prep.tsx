@@ -10,6 +10,7 @@ import {
   useAttachments,
   useIntake,
 } from '../components/attachments';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { Button, Icon, IconButton, Segmented } from '../components/ui';
 import { locale, t } from '../i18n';
 
@@ -78,6 +79,7 @@ export function Prep(p: {
           onChange={setMeetingType}
         />
         <div className="ml-auto flex">
+          <ThemeMenu />
           <IconButton label={t('history')} onClick={p.onHistory}>
             <Icon name="history" />
           </IconButton>

@@ -15,7 +15,7 @@ const TEXT = {
     context: 'I lead the CRM migration. Release date: not before the security review.',
     said: ['Good, the import looks fine on our side.', 'One thing worries me, though.'],
     question: 'Can you have the whole migration ready by Friday?',
-    hint: 'TITLE: Deadline for the migration\n## SHORT\nThe data import, **yes**. The release comes **after the security review**.\n## DETAILED\nBy Friday we can show you the import on **your own data**. The switch itself waits for the security review, so that nothing has to be rolled back.\n## CLARIFY\nWhat do you need on Friday: **a demo** or **the live system**?',
+    hint: 'TYPE: scenario\nTITLE: Deadline for the migration\n## CLARIFY\n- Do you need **a demo** on Friday, or the live system?\n- Is the security review booked yet?\n## ANSWER\nSTART: Honestly, the import by Friday, **yes**. The switch itself I would not promise before the security review.\n- import shown on **your own data**\n- switch right after the review\n- nothing to roll back later\nCLOSE: Would a demo on Friday work for you?',
   },
   ru: {
     start: 'Начать запись',
@@ -24,7 +24,7 @@ const TEXT = {
     context: 'Я веду миграцию CRM. Релиз не раньше проверки безопасности.',
     said: ['Хорошо, импорт у нас выглядит нормально.', 'Но меня беспокоит одна вещь.'],
     question: 'Вы успеете закончить всю миграцию к пятнице?',
-    hint: 'TITLE: Срок миграции\n## SHORT\nИмпорт данных — **да**. Релиз — **после проверки безопасности**.\n## DETAILED\nК пятнице покажем импорт на **ваших данных**. Само переключение подождёт проверки безопасности, чтобы ничего не откатывать.\n## CLARIFY\nЧто вам нужно к пятнице: **демо** или **рабочая система**?',
+    hint: 'TYPE: scenario\nTITLE: Срок миграции\n## CLARIFY\n- Вам к пятнице нужно **демо** или рабочая система?\n- Проверка безопасности уже назначена?\n## ANSWER\nSTART: Если честно, импорт к пятнице — **да**. А переключение до проверки безопасности обещать не буду.\n- импорт покажем на **ваших данных**\n- переключаемся сразу после проверки\n- ничего не придётся откатывать\nCLOSE: Демо в пятницу вам подойдёт?',
   },
 };
 const out = 'site/images';

@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { LiveUtterance, SelectionAction, SelectionFragment } from '../../shared/types';
 import { t } from '../i18n';
+import { KEEPS_SELECTION } from './ThemeMenu';
 
 /** Marks the element that holds the text of an utterance, and nothing else. */
 export const UTTERANCE_ATTR = 'data-utterance';
@@ -83,7 +84,7 @@ export function useTranscriptSelection(
     let dragging = false;
     const onDown = (e: MouseEvent) => {
       const target = e.target as Element;
-      if (e.button !== 0 || target.closest('[role=toolbar]')) return;
+      if (e.button !== 0 || target.closest(`[role=toolbar],[${KEEPS_SELECTION}]`)) return;
       dismissed.current = now.current.active;
       if (box.current?.contains(target)) {
         dragging = true;

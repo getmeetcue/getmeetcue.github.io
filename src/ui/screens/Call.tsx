@@ -4,6 +4,7 @@ import type { CaptureState, DeviceNotice } from '../audio/capture';
 import { useAttachments, usePending } from '../components/attachments';
 import { type Ending, EndingBanner } from '../components/autoEnd';
 import { Composer, SessionPanes } from '../components/panes';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { Banner, Button, clock, LevelMeter, Toast } from '../components/ui';
 import { t } from '../i18n';
 import { dismissNotSaved, setAiError, useLive } from '../live';
@@ -64,11 +65,12 @@ export function Call(p: {
         <span className="text-xs text-muted">
           {p.info.language.toUpperCase()} · {t(p.info.meetingType)}
         </span>
+        <ThemeMenu className="ml-auto" />
         <button
           type="button"
           disabled={p.stopping}
           onClick={p.onStop}
-          className="ml-auto rounded-lg border border-danger px-4 py-1.5 text-sm font-semibold text-danger disabled:opacity-50"
+          className="rounded-lg border border-danger px-4 py-1.5 text-sm font-semibold text-danger disabled:opacity-50"
         >
           {t(p.stopping ? 'stopping' : 'stop')}
         </button>

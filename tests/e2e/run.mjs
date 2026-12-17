@@ -10,6 +10,7 @@ import { attachments } from './attachments.mjs';
 import { autoEnd } from './autoEnd.mjs';
 import { mockClaude, mockDeepgram } from './mocks.mjs';
 import { historySelection, liveSelection } from './selection.mjs';
+import { themes } from './theme.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'meetcue-e2e-'));
 const shots = process.env.SHOTS ?? join(dir, 'shots');
@@ -70,7 +71,7 @@ await context.addInitScript(
 );
 const errors = [];
 const watch = (p) => {
-  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('pageerror', (e) => errors.push(`${e.message} at ${p.url()}\n${e.stack}`));
   p.on('console', (m) => {
     // Refused connections are part of the tests.
     if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) errors.push(m.text());
@@ -385,9 +386,42 @@ try {
   assert.equal((await page.evaluate(() => window.api.listSessions('фламинго'))).length, 1);
   step('the whole history can be saved to a file and loaded back');
 
+  // A session saved by version 0.1, whose hints had short and detailed answers.
+  const history = JSON.parse(readFileSync(saved, 'utf8'));
+  const from = history.sessions.find((x) => x.chat.some((c) => c.kind === 'suggestion'));
+  const old = {
+    ...from,
+    id: 'saved-by-0.1',
+    title: 'Сессия версии 0.1',
+    startedAt: from.startedAt - 86_400_000,
+    chat: from.chat.map((c) =>
+      c.kind === 'suggestion' || c.kind === 'reply'
+        ? {
+            ...c,
+            text: 'TITLE: Старая подсказка\n## SHORT\nКороткий вариант.\n## DETAILED\nПодробный вариант.\n## CLARIFY\nКогда нужно?',
+          }
+        : c,
+    ),
+  };
+  const oldFile = join(dir, 'old.json');
+  writeFileSync(oldFile, JSON.stringify({ ...history, sessions: [old], attachments: [] }));
+  await settings.click();
+  await load(oldFile);
+  await page.getByText('Добавлено сессий: 1').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'История' }).click();
+  await page.getByText('Сессия версии 0.1').click();
+  const oldCard = page.locator('article').filter({ hasText: 'Старая подсказка' }).first();
+  await oldCard.getByText('Короткий ответ').waitFor();
+  await oldCard.getByText('Развёрнутый ответ').waitFor();
+  assert.equal(await oldCard.getByText('Начни с').count(), 0);
+  await page.getByRole('button', { name: 'Назад' }).click();
+  step('sessions of version 0.1 open in their own form');
+
   await attachments({ page, dg, ai, dir, wav, step, shot });
   await page.getByRole('button', { name: 'Назад' }).click();
   await autoEnd({ page, dg, wav, step, shot });
+  await themes({ page, dg, ai, wav, step, shot });
 
   await prep();
   await settings.click();
@@ -410,6 +444,7 @@ try {
     }, agent);
     await other.goto(URL_APP);
     await other.getByText(text).waitFor();
+    await other.getByRole('button', { name: 'Тема', exact: true }).waitFor();
     await other.close();
   }
   step('Firefox, Safari and phones are told to use Chrome or Edge');

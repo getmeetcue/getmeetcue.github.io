@@ -3,6 +3,7 @@ import { CONFIG } from '../../shared/config';
 import type { Settings, SettingsView } from '../../shared/types';
 import { isReal } from '../audio/devices';
 import { t } from '../i18n';
+import { setTheme, THEMES, type ThemeChoice, useTheme } from '../theme';
 import { KeyFields } from './keys';
 import { Button, Dialog } from './ui';
 
@@ -25,6 +26,7 @@ export function SettingsDialog(p: {
   const selected = chosen?.deviceId ?? s.micDeviceId;
   const save = (patch: Partial<Settings>) => void window.api.saveSettings(patch).then(p.onChange);
   const [message, setMessage] = useState('');
+  const theme = useTheme();
 
   const toggle = (
     key: 'listenMic' | 'autoEndFarewell' | 'autoEndSilence' | 'notify',
@@ -65,6 +67,20 @@ export function SettingsDialog(p: {
     <Dialog title={t('settings')} onClose={p.onClose}>
       <div className="space-y-4">
         <KeyFields settings={s} highlight={p.highlight} onChange={p.onChange} />
+        <label className="flex items-center justify-between gap-4 border-t border-line pt-4">
+          <span className="text-sm font-medium">{t('theme')}</span>
+          <select
+            value={theme}
+            onChange={(e) => setTheme(e.target.value as ThemeChoice)}
+            className="rounded-lg border border-line bg-bg px-3 py-1.5"
+          >
+            {THEMES.map((c) => (
+              <option key={c} value={c}>
+                {t(`theme_${c}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block space-y-1 border-t border-line pt-4">
           <span className="text-sm font-medium">{t('microphone')}</span>
           <select

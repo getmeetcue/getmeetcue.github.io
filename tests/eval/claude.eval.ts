@@ -46,7 +46,9 @@ describe('Claude', () => {
     const card = parseCard(text);
     expect(classifySuggestion(text)).toBe('card');
     expect(card.title).not.toBe('');
-    expect(card.variants.length).toBeGreaterThanOrEqual(2);
+    expect(card.clarify).toHaveLength(2);
+    expect(card.answer.length).toBeGreaterThan(0);
+    expect(card.type).not.toBe(null);
     expect(text).toMatch(/[а-я]/);
   });
 
@@ -75,9 +77,10 @@ describe('Claude', () => {
   it('explain and reply', async () => {
     const line = '[0:10] THEM: We need a lower RTO before we sign.';
     const explained = await ask(selectionTask('explain', 'ru', line, line));
-    expect(explained).not.toContain('## SHORT');
+    expect(explained).not.toContain('## ANSWER');
     const card = parseCard(await ask(selectionTask('reply', 'ru', line, line)));
-    expect(card.variants.length).toBeGreaterThanOrEqual(2);
+    expect(card.clarify).toHaveLength(2);
+    expect(card.answer.length).toBeGreaterThan(0);
   });
 
   it('whether a phrase needs a reply', async () => {

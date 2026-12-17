@@ -1,4 +1,4 @@
-import { parseCard } from '../../shared/card';
+import { answerText, parseCard } from '../../shared/card';
 import { askedBy, speakerIds, speakerName } from '../../shared/speakers';
 import type { SessionFull } from '../../shared/types';
 
@@ -18,6 +18,13 @@ const L = {
     a: 'Answer',
     explain: 'Explanation',
     reply: 'Reply',
+    clarify: 'Clarify',
+    parts: {
+      start: 'Start with',
+      example: 'Example',
+      close: 'Close with',
+      practice: 'In practice',
+    },
   },
   ru: {
     me: 'Я',
@@ -34,6 +41,8 @@ const L = {
     a: 'Ответ',
     explain: 'Пояснение',
     reply: 'Вариант ответа',
+    clarify: 'Уточнить',
+    parts: { start: 'Начни с', example: 'Пример', close: 'Добей', practice: 'На практике' },
   },
 } as const;
 
@@ -77,8 +86,13 @@ export function toMarkdown(s: SessionFull): string {
     const head = `${label[c.kind]} [${clock(c.tMs)}${by}]`;
     out.push(card ? `### ${head}: ${card.title}` : `**${head}**`, '');
     if (c.quote && c.kind !== 'suggestion') out.push(c.quote.replace(/^/gm, '> '), '');
-    if (card) out.push(...card.variants.map((v) => `- ${v.text.replace(/\n+/g, ' ')}`), '');
-    else if (c.text) out.push(c.text, '');
+    if (card?.variants.length)
+      out.push(...card.variants.map((v) => `- ${v.text.replace(/\n+/g, ' ')}`), '');
+    else if (card) {
+      if (card.clarify.length)
+        out.push(`${l.clarify}:`, '', ...card.clarify.map((q) => `- ${q}`), '');
+      if (card.answer.length) out.push(`${l.a}:`, '', answerText(card.answer, l.parts), '');
+    } else if (c.text) out.push(c.text, '');
   }
   return out.join('\n');
 }

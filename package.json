@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:e2e": "node tests/e2e/run.mjs",
     "eval:farewell": "vitest run --config vitest.eval.config.mts farewell",
-    "eval:claude": "vitest run --config vitest.eval.config.mts claude"
+    "eval:claude": "vitest run --config vitest.eval.config.mts claude",
+    "eval:style": "vitest run --config vitest.eval.config.mts style"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

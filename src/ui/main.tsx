@@ -4,6 +4,7 @@ import { browserProblem } from './browser';
 import './i18n';
 import { Blocked } from './screens/Start';
 import './styles.css';
+import './theme';
 
 // A file dropped next to a drop zone must not be opened in place of the app.
 for (const type of ['dragover', 'drop'] as const)

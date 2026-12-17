@@ -1,13 +1,17 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { SettingsView } from '../../shared/types';
 import { KeyFields } from '../components/keys';
+import { ThemeMenu } from '../components/ThemeMenu';
 import { Button, Icon, IconButton } from '../components/ui';
 import { t } from '../i18n';
 
 const Page = ({ children }: { children: ReactNode }) => (
-  <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-5 p-6">
-    {children}
-  </main>
+  <>
+    <ThemeMenu className="fixed! top-3 right-3" />
+    <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-5 p-6">
+      {children}
+    </main>
+  </>
 );
 
 /** Instead of the app, when it cannot run here. */

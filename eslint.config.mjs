@@ -21,7 +21,17 @@ export default ts.config(
         navigator: 'readonly',
         performance: 'readonly',
         document: 'readonly',
+        localStorage: 'readonly',
+        MutationObserver: 'readonly',
+        getComputedStyle: 'readonly',
+        getSelection: 'readonly',
       },
+    },
+  },
+  {
+    files: ['site/public/*.js'],
+    languageOptions: {
+      globals: { document: 'readonly', localStorage: 'readonly', matchMedia: 'readonly' },
     },
   },
   {

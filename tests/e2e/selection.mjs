@@ -120,8 +120,11 @@ export async function liveSelection({ page, dg, ai, step, shot }) {
   await select('про бюджет', 'Второй спрашивает');
   await press('Ответить');
   const reply = page.locator('article').filter({ hasText: 'Бюджет и риски' });
-  await reply.getByText('Короткий ответ').waitFor();
-  await reply.getByText('Уточнить').waitFor();
+  await reply.getByText('Уточнить', { exact: true }).waitFor();
+  await reply.getByText('Ответ', { exact: true }).waitFor();
+  await reply.getByText('резерв на интеграции').waitFor();
+  assert.equal(await reply.getByRole('listitem').count(), 2);
+  assert.equal(await reply.getByRole('button', { name: 'Копировать' }).count(), 3);
   assert.match(
     tag(lastTask(ai, 'REPLY'), 'selection'),
     /^\[\S+\] THEM-1: про бюджет\n\[\S+\] THEM-2: Второй спрашивает$/,
@@ -197,13 +200,13 @@ export async function historySelection({ page, ai, step, shot }) {
   await select('Расскажите', 'опыт');
   await inWindow();
   await press('Ответить');
-  await cards.nth(4).getByText('Короткий ответ').waitFor();
+  await cards.nth(4).getByRole('heading', { name: 'Ответ', exact: true }).waitFor();
   assert.equal(await toolbar.count(), 0);
   await wait(500);
   assert.match(tag(lastTask(ai, 'REPLY'), 'selection'), /Расскажите про ваш опыт$/);
   await page.getByRole('button', { name: 'Назад' }).click();
   await page.locator('li button').first().click();
-  await cards.nth(4).getByText('Короткий ответ').waitFor();
+  await cards.nth(4).getByRole('heading', { name: 'Ответ', exact: true }).waitFor();
   await cards.first().getByTitle('Показать в транскрипте').click();
   assert.equal(await page.evaluate(() => window.CSS.highlights.get('source').size), 1);
   await page.setViewportSize({ width: 500, height: 700 });
