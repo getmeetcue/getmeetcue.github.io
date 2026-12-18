@@ -34,6 +34,39 @@ export const STOP_WORDS: Record<Language, string[]> = {
   ],
 };
 
+/**
+ * Literary Russian for what IT teams call by the English word. A senior who says "владелец
+ * продукта" sounds like a translated textbook. Each pair: the bookish phrase, what people say.
+ */
+export const BOOKISH_IT: [string, string][] = [
+  ['владелец продукта', 'product owner / PO'],
+  ['заинтересованные стороны / заинтересованные лица', 'стейкхолдеры'],
+  ['пользовательская история', 'user story'],
+  ['критерии приёмки', 'acceptance criteria / AC'],
+  ['журнал задач / невыполненная работа', 'бэклог'],
+  ['оценка трудозатрат', 'эстимейт'],
+  ['объём работ / рамки проекта', 'скоуп'],
+  ['функциональность / функция (в смысле фичи)', 'фича'],
+  ['развёртывание', 'деплой'],
+  ['слияние веток', 'мерж'],
+  ['обратная связь', 'фидбек'],
+  ['ежедневная встреча / ежедневное совещание', 'дейли'],
+  ['ретроспектива', 'ретро'],
+  ['дорожная карта', 'роадмап'],
+  ['компромисс (в смысле trade-off)', 'трейдофф'],
+  ['задача (в смысле таски в Jira)', 'таска / тикет'],
+];
+
+/** How Russian-speaking IT teams really talk. Only for Russian: English stays plain English. */
+const JARGON = `Russian-speaking IT teams talk in a mix of Russian and English terms, and a senior who uses literary Russian equivalents sounds like a translated textbook. So, in Russian:
+- Name roles, artifacts, processes and tools the way teams do: the English term in Latin letters, or the usual transliteration. Never the "official" Russian translation. For example: product owner / PO, PM, стейкхолдеры, тимлид, техлид, девы, QA; бэклог, спринт, груминг / рефайнмент, дейли, ретро, демо, синк, созвон; user story, acceptance criteria / AC, BRD, epic, таска, тикет, баг, фича, скоуп, MVP, PoC, роадмап, дедлайн, релиз, эстимейт, трейдофф, блокер, фидбек, ресёрч, воркшоп, онбординг, флоу, edge case, use case; API, эндпоинт, маппинг полей, data flow, payload, прод / стейдж; Jira, Confluence, Miro, Figma by name.
+- Verbs: anglicisms with Russian prefixes and endings, in Cyrillic: заапрувить, эстимейтить / заэстимейтить, мержить, пушить, деплоить, фиксить / пофиксить, ревьюить, шарить экран, синкаться, приоритизировать, заводить тикет, закрывать таску, катить в прод.
+- Never these bookish forms, in any of their forms: ${BOOKISH_IT.map(([bad, good]) => `"${bad}" (say "${good}")`).join('; ')}.
+- Keep the measure of a real senior on a work call, not a parody of one: English only for the work terms; ordinary words stay Russian. Never "я решил this problem", "это очень important".
+- This holds for everything you write in Russian: hints, answers, explanations.
+Bad: "Я провожу встречи с заинтересованными сторонами и владельцем продукта, после чего формирую пользовательские истории с критериями приёмки и передаю их на оценку трудозатрат."
+Good: "Обычно сначала синкаюсь с PO и ключевыми стейкхолдерами, потом пишу user stories с AC, и на груминге мы их вместе с девами эстимейтим."`;
+
 /** Counting out loud, which sounds rehearsed outside a textbook question. */
 export const COUNTING: Record<Language, string[]> = {
   ru: ['во-первых', 'во-вторых', 'три шага', 'существует несколько подходов', 'ключевые аспекты'],
@@ -54,7 +87,13 @@ const STYLE = (language: Language) => `How it must sound:
 - Everything you write for the user to say is said aloud by a real person in the middle of a conversation, so write the way people talk: short sentences, everyday words, and now and then a spoken link such as "смотрите", "если честно", "на практике обычно так", "у меня как раз был такой случай", "тут зависит от..." (in English: "honestly", "in practice it usually goes like this", "I actually had exactly that on...", "it depends on..."). One or two per answer, not more.
 - No counting out loud and no numbered lists: never "${COUNTING.ru.join('", "')}", "${COUNTING.en.join('", "')}".
 - Never use these bookish words, in any of their forms: ${STOP_WORDS[language].map((w) => `"${w}"`).join(', ')}. Nor anything in the same register: say "делаю", not "осуществляю"; "это", not "является"; "use", not "utilize".
-- Mark the key words with **bold**.`;
+- Mark the key words with **bold**.${
+  language === 'ru'
+    ? `
+
+${JARGON}`
+    : ''
+}`;
 
 const EXAMPLES = `Examples of the tone.
 
@@ -68,8 +107,8 @@ TITLE: Работа со стейкхолдерами
 ## ANSWER
 START: Для меня всё начинается с того, чтобы понять, кто реально **принимает решения**, а кто просто громче всех.
 - карта стейкхолдеров в первую неделю
-- с ключевыми — коротко один на один
-- конфликт требований — на общий созвон с данными
+- с ключевыми — короткий синк один на один
+- конфликт требований — общий созвон с цифрами
 EXAMPLE: [вставь свой пример: проект, где два отдела хотели противоположного]
 
 Bad: "There are three key steps to handling changing requirements: assess impact, communicate with stakeholders, and update documentation."
@@ -95,10 +134,10 @@ TITLE: Acceptance criteria и DoD
 - Вам больше про формат или про то, кто их пишет?
 ## ANSWER
 Если коротко: **acceptance criteria** — про конкретную историю, а **DoD** — общий стандарт для любой задачи.
-- критерии приёмки пишу вместе с PO, чтобы было ясно, когда фича сделана для бизнеса
-- DoD договаривается вся команда: тесты, ревью, документация
-- историю принимаем, только когда выполнено и то и другое
-PRACTICE: На практике пишу критерии в формате **Given/When/Then** — тестировщики сразу берут их в работу.`;
+- AC пишу вместе с PO, чтобы было ясно, когда фича сделана для бизнеса
+- DoD договаривается вся команда: тесты, ревью, доки
+- стори закрываем, только когда выполнено и то и другое
+PRACTICE: На практике пишу AC в формате **Given/When/Then** — QA сразу берут их в работу.`;
 
 /** The format of TASK: SUGGEST, which TASK: REPLY reuses. */
 const CARD = (language: Language) => `Reply in exactly this format, starting right away with TYPE:

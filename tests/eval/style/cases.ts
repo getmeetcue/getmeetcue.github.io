@@ -58,3 +58,35 @@ export const CASES: StyleCase[] = [
   { ...ru('scenario', 'Сможете дать оценку по интеграции с CRM до пятницы?'), meeting: 'call' },
   { ...en('theory', 'Sorry, what exactly do you mean by a BRD here?'), meeting: 'call' },
 ];
+
+/** Russian text that is not a hint: a question typed in the chat, and "Explain" on a line. */
+export interface FreeCase {
+  via: 'chat' | 'explain';
+  /** The line of the call. */
+  line: string;
+  /** What the user typed, or what they asked to explain. */
+  q: string;
+}
+
+export const FREE: FreeCase[] = [
+  {
+    via: 'chat',
+    line: '[0:42] THEM: Как у вас устроен процесс от идеи до релиза?',
+    q: 'Как коротко описать мой процесс работы с требованиями?',
+  },
+  {
+    via: 'chat',
+    line: '[0:42] THEM: Мы хотим запустить пилот через месяц.',
+    q: 'Чем MVP отличается от PoC? Объясни в двух словах.',
+  },
+  {
+    via: 'explain',
+    line: '[0:42] THEM: Нужно, чтобы вы заранее заэстимейтили интеграцию и прошли security review до релиза.',
+    q: 'Пояснить: заэстимейтили интеграцию и прошли security review',
+  },
+  {
+    via: 'explain',
+    line: '[0:42] THEM: Давайте сначала зафиксируем DoR, а потом поговорим про capacity команды на спринт.',
+    q: 'Пояснить: DoR и capacity команды на спринт',
+  },
+];

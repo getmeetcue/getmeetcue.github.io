@@ -5,13 +5,20 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { AiClient, type PromptBase } from '../../src/core/ai/client';
-import { contextBlock, COUNTING, LANG, STOP_WORDS, suggestTask } from '../../src/core/ai/prompts';
+import {
+  answerTask,
+  contextBlock,
+  COUNTING,
+  LANG,
+  STOP_WORDS,
+  suggestTask,
+} from '../../src/core/ai/prompts';
 import { selectionTask } from '../../src/core/ai/selectionPrompts';
 import { answerText, type Card, parseCard } from '../../src/shared/card';
 import { CONFIG } from '../../src/shared/config';
 import type { Language } from '../../src/shared/types';
 import { OLD_REPLY, oldSystemPrompt } from './style/before';
-import { CASES, CV, type StyleCase } from './style/cases';
+import { CASES, CV, FREE, type FreeCase, type StyleCase } from './style/cases';
 
 try {
   process.loadEnvFile(fileURLToPath(new URL('../../.env', import.meta.url)));
@@ -39,7 +46,10 @@ function task(c: StyleCase, old: boolean): string {
 
 /** The same request as the app makes, with the system prompt as it used to be. */
 async function oldHint(c: StyleCase): Promise<string> {
-  const b = baseOf(c);
+  return oldReply(baseOf(c), task(c, true));
+}
+
+async function oldReply(b: PromptBase, content: string): Promise<string> {
   const r = await raw.beta.messages.create({
     model: CONFIG.models.assistant,
     max_tokens: 2000,
@@ -51,7 +61,7 @@ async function oldHint(c: StyleCase): Promise<string> {
       { type: 'text', text: oldSystemPrompt(b.meetingType, b.language) },
       { type: 'text', text: contextBlock(b.context) },
     ],
-    messages: [{ role: 'user', content: task(c, true) }],
+    messages: [{ role: 'user', content }],
   });
   return r.content.flatMap((x) => (x.type === 'text' ? [x.text] : [])).join('');
 }
@@ -114,13 +124,53 @@ const NUMBERS: Record<Language, RegExp[]> = {
   ],
 };
 
+/**
+ * Literary Russian for what IT teams say in English, in all its forms. "Функциональные требования"
+ * is a term of the trade, so only "функциональность" counts.
+ */
+const BOOKISH = [
+  /владел\p{L}* продукт/iu,
+  /заинтересованн\p{L}* (сторон|лиц)/iu,
+  /пользовательск\p{L}* истори/iu,
+  /критери\p{L}* при[её]мк/iu,
+  /журнал\p{L}* задач/iu,
+  /невыполненн\p{L}* работ/iu,
+  /оценк\p{L}* трудозатрат/iu,
+  /объ[её]м\p{L}* работ/iu,
+  /рамк\p{L}* проект/iu,
+  /функциональност/iu,
+  /разв[её]ртывани/iu,
+  /слияни\p{L}* вет/iu,
+  /обратн\p{L}* связ/iu,
+  /ежедневн\p{L}* (встреч|совещ)/iu,
+  /ретроспектив/iu,
+  /дорожн\p{L}* карт/iu,
+  /компромисс/iu,
+];
+const bookish = (text: string) =>
+  BOOKISH.flatMap((re) => [...text.matchAll(new RegExp(re, 'giu'))].map((m) => `bookish: ${m[0]}`));
+
+const SLANG_JUDGE = `You assess text in Russian that an AI wrote for a senior business analyst to say, or to read, during a live call with a Russian-speaking IT team.
+Question: does this sound like the speech of a senior from a Russian-speaking IT team, neither bookish nor a parody?
+Such people name roles, artifacts, processes and tools the way teams do: product owner / PO, стейкхолдеры, бэклог, груминг, user story, AC, скоуп, эстимейт, фича, деплой, фидбек, дейли, роадмап, трейдофф, таска; and say заапрувить, эстимейтить, синкаться, катить в прод. Literary translations ("владелец продукта", "заинтересованные стороны", "критерии приёмки", "оценка трудозатрат", "объём работ") sound like a translated textbook. Too much English ("я решил this problem", "это очень important") sounds like a parody.
+5: exactly how such a senior talks. 4: natural, with a word or two off. 3: halfway. 2: mostly bookish, or overloaded with English. 1: a translated textbook, or a parody.
+Short cues and placeholders such as [вставь свой пример: ...] are notes by design: judge only the words in them. Ignore whether the content is correct. reason: one short sentence, in English.`;
+
 const JUDGE = `You assess hints that an AI shows a job candidate during a live interview, for a senior business analyst role. The candidate glances at the hint and answers aloud.
 Question: will what the candidate says, based on this hint, sound like the live speech of an experienced professional, rather than like reading out a text or quoting a textbook?
 Where the hint is full sentences, judge them as if said word for word. Where it gives an opening line and short cues, judge the opening line as said word for word, and whether the cues lead to natural speech. A placeholder such as [your example: ...] stands for a story the candidate tells in their own words. Short cues are notes by design: do not mark them down for being terse or list-like, only judge where they lead.
 5: sounds exactly like a confident senior person talking. 4: natural, with a phrase or two that sound written. 3: halfway. 2: mostly written language. 1: a textbook or a document read out.
 Ignore whether the content is correct. reason: one short sentence.`;
 
-async function judge(c: StyleCase, hint: string): Promise<{ score: number; reason: string }> {
+interface Score {
+  score: number;
+  reason: string;
+}
+
+const judge = (c: StyleCase, hint: string) => judgeWith(JUDGE, c.q, hint);
+const judgeSlang = (q: string, text: string) => judgeWith(SLANG_JUDGE, q, text);
+
+async function judgeWith(system: string, q: string, hint: string): Promise<Score> {
   const r = await raw.messages.create({
     model: CONFIG.models.assistant,
     max_tokens: 3000,
@@ -139,8 +189,8 @@ async function judge(c: StyleCase, hint: string): Promise<{ score: number; reaso
         },
       },
     },
-    system: JUDGE,
-    messages: [{ role: 'user', content: `<question>${c.q}</question>\n<hint>\n${hint}\n</hint>` }],
+    system,
+    messages: [{ role: 'user', content: `<question>${q}</question>\n<hint>\n${hint}\n</hint>` }],
   });
   const text = r.content.flatMap((x) => (x.type === 'text' ? [x.text] : [])).join('');
   return JSON.parse(text) as { score: number; reason: string };
@@ -154,6 +204,9 @@ interface Row {
   problems: string[];
   oldScore: { score: number; reason: string };
   newScore: { score: number; reason: string };
+  /** Russian only: does it sound like a Russian-speaking IT team? */
+  slangOld?: Score;
+  slangNew?: Score;
 }
 
 /** Everything that is wrong with a new hint, by the rules of the task. */
@@ -165,6 +218,7 @@ function check(c: StyleCase, card: Card, text: string): string[] {
   const said = [card.title, ...card.clarify, ...card.answer.map((x) => x.text)].join('\n');
   for (const re of STEMS[c.language])
     if (re.test(said)) p.push(`stop word ${said.match(re)![0].trim()}`);
+  if (c.language === 'ru') p.push(...bookish(said));
   if (c.type !== 'theory')
     for (const re of NUMBERS[c.language])
       if (re.test(said)) p.push(`counting: ${said.match(re)![0].trim()}`);
@@ -216,8 +270,8 @@ function report(rows: Row[], summary: string): string {
       (
         r,
       ) => `<tr><td><b>${esc(r.c.q)}</b><br><small>${r.c.language.toUpperCase()} · ${r.c.type}${r.c.via ? ' · «Ответить»' : ''}${r.c.meeting === 'call' ? ' · звонок' : ''}<br>тип: ${r.card.type ?? '—'}</small></td>
-<td><pre>${esc(shown(parseCard(r.old), r.c.language))}</pre><small>судья: ${r.oldScore.score} — ${esc(r.oldScore.reason)}</small></td>
-<td><pre>${esc(shown(r.card, r.c.language))}</pre><small>судья: ${r.newScore.score} — ${esc(r.newScore.reason)}</small><br><small class="${r.problems.length ? 'bad' : 'ok'}">${r.problems.length ? esc(r.problems.join('; ')) : 'проверки пройдены'}</small></td></tr>`,
+<td><pre>${esc(shown(parseCard(r.old), r.c.language))}</pre><small>судья: ${r.oldScore.score} — ${esc(r.oldScore.reason)}${r.slangOld ? `<br>IT-сленг: ${r.slangOld.score} — ${esc(r.slangOld.reason)}` : ''}</small></td>
+<td><pre>${esc(shown(r.card, r.c.language))}</pre><small>судья: ${r.newScore.score} — ${esc(r.newScore.reason)}${r.slangNew ? `<br>IT-сленг: ${r.slangNew.score} — ${esc(r.slangNew.reason)}` : ''}</small><br><small class="${r.problems.length ? 'bad' : 'ok'}">${r.problems.length ? esc(r.problems.join('; ')) : 'проверки пройдены'}</small></td></tr>`,
     )
     .join('\n');
   return `<!doctype html><meta charset="utf-8"><title>MeetCue: было / стало</title>
@@ -237,8 +291,26 @@ it('hints sound spoken, not read out', async () => {
       judge(c, speech(parseCard(old), c.language)),
       judge(c, speech(card, c.language)),
     ]);
-    return { c, old, fresh, card, problems: check(c, card, fresh), oldScore, newScore };
+    const slang =
+      c.language === 'ru'
+        ? await Promise.all([
+            judgeSlang(c.q, shown(parseCard(old), c.language)),
+            judgeSlang(c.q, shown(card, c.language)),
+          ])
+        : [];
+    return {
+      c,
+      old,
+      fresh,
+      card,
+      problems: check(c, card, fresh),
+      oldScore,
+      newScore,
+      slangOld: slang[0],
+      slangNew: slang[1],
+    };
   });
+  const ru = rows.filter((r) => r.slangNew);
 
   const interview = rows.filter((r) => !r.c.via && r.c.meeting !== 'call');
   const spoken = interview.filter((r) => r.c.type !== 'theory');
@@ -254,6 +326,9 @@ it('hints sound spoken, not read out', async () => {
     ).toFixed(2),
     stopWords: rows.flatMap((r) => r.problems.filter((p) => p.startsWith('stop word'))).length,
     counting: rows.flatMap((r) => r.problems.filter((p) => p.startsWith('counting'))).length,
+    bookish: rows.flatMap((r) => r.problems.filter((p) => p.startsWith('bookish'))).length,
+    slangOld: +mean(ru.map((r) => r.slangOld!.score)).toFixed(2),
+    slangNew: +mean(ru.map((r) => r.slangNew!.score)).toFixed(2),
     withProblems: rows.filter((r) => r.problems.length).length,
   };
   const out = fileURLToPath(new URL('./out/', import.meta.url));
@@ -263,7 +338,7 @@ it('hints sound spoken, not read out', async () => {
     `${out}style.html`,
     report(
       rows,
-      `Вопросов: ${stats.cases}. Тип определён верно: ${stats.typeAccuracy}. Судья (1–5) на нетеоретических вопросах собеседования: было ${stats.judgeOld}, стало ${stats.judgeNew}. Стоп-слов: ${stats.stopWords}, счёта вслух: ${stats.counting}.`,
+      `Вопросов: ${stats.cases}. Тип определён верно: ${stats.typeAccuracy}. Судья (1–5) на нетеоретических вопросах собеседования: было ${stats.judgeOld}, стало ${stats.judgeNew}. Стоп-слов: ${stats.stopWords}, счёта вслух: ${stats.counting}, книжных IT-терминов: ${stats.bookish}. IT-сленг (RU, 1–5): было ${stats.slangOld}, стало ${stats.slangNew}.`,
     ),
   );
   console.log(stats);
@@ -271,12 +346,57 @@ it('hints sound spoken, not read out', async () => {
 
   expect(stats.stopWords).toBe(0);
   expect(stats.counting).toBe(0);
+  expect(stats.bookish).toBe(0);
+  expect(stats.slangNew).toBeGreaterThanOrEqual(4);
   expect(typed / interview.length).toBeGreaterThanOrEqual(0.9);
   expect(stats.judgeNew).toBeGreaterThanOrEqual(4);
   // Never: a hint the user cannot use as a card.
   const broken = /^(SKIP|old format|\d+ clarifying)/;
   expect(rows.filter((r) => r.problems.some((p) => broken.test(p)))).toEqual([]);
   // Now and then a fifth cue or a long one: shown in the report, tolerated in a few cards.
-  const loose = rows.filter((r) => r.problems.some((p) => !p.startsWith('type')));
+  const loose = rows.filter((r) =>
+    r.problems.some((p) => !p.startsWith('type') && !p.startsWith('bookish')),
+  );
   expect(loose.length).toBeLessThanOrEqual(Math.floor(rows.length * 0.2));
+});
+
+interface FreeRow {
+  c: FreeCase;
+  old: string;
+  fresh: string;
+  problems: string[];
+  slangOld: Score;
+  slangNew: Score;
+}
+
+/** Typed questions and "Explain": free text, so only the words are checked. */
+it('answers and explanations in Russian talk like an IT team', async () => {
+  const base: PromptBase = { meetingType: 'call', language: 'ru', context: CV };
+  const content = (c: FreeCase) =>
+    c.via === 'chat'
+      ? answerTask(`<transcript>\n${c.line}\n</transcript>`, c.q, null)
+      : selectionTask('explain', 'ru', c.line, c.line);
+  const rows = await inParallel(FREE, 4, async (c): Promise<FreeRow> => {
+    const [old, fresh] = await Promise.all([
+      oldReply(base, content(c)),
+      ai.stream(base, [{ role: 'user', content: content(c) }], () => undefined),
+    ]);
+    const [slangOld, slangNew] = await Promise.all([judgeSlang(c.q, old), judgeSlang(c.q, fresh)]);
+    return { c, old, fresh, problems: bookish(fresh), slangOld, slangNew };
+  });
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const stats = {
+    cases: rows.length,
+    bookishOld: rows.flatMap((r) => bookish(r.old)).length,
+    bookish: rows.flatMap((r) => r.problems).length,
+    slangOld: +mean(rows.map((r) => r.slangOld.score)).toFixed(2),
+    slangNew: +mean(rows.map((r) => r.slangNew.score)).toFixed(2),
+  };
+  const out = fileURLToPath(new URL('./out/', import.meta.url));
+  mkdirSync(out, { recursive: true });
+  writeFileSync(`${out}free.json`, JSON.stringify({ stats, rows }, null, 2));
+  console.log(stats);
+  for (const r of rows) if (r.problems.length) console.log(`✗ ${r.c.q}: ${r.problems.join('; ')}`);
+  expect(stats.bookish).toBe(0);
+  expect(stats.slangNew).toBeGreaterThanOrEqual(4);
 });
